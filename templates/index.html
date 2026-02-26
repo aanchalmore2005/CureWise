@@ -71,13 +71,31 @@
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Dashboard</a>
             <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="#">Login</a></li>
-              <li><a class="dropdown-item" href="#">Sign Up</a></li>
               <li><a class="dropdown-item" href="#">My Dashboard</a></li>
             </ul>
           </li>
           
           <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
+          
+          <!-- Authentication Buttons - Dynamic based on session -->
+          {% if session.user_id %}
+            <!-- User is logged in -->
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                <i class="icofont-user"></i> {{ session.user_name or 'User' }}
+              </a>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('profile') }}">Profile</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li>
+              </ul>
+            </li>
+          {% else %}
+            <!-- User is not logged in -->
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Login</a></li>
+            <li class="nav-item"><a class="nav-link btn btn-primary btn-sm text-white" href="{{ url_for('signup') }}" style="padding: 8px 20px !important; border-radius: 50px;">Sign Up</a></li>
+          {% endif %}
         </ul>
       </div>
     </div>
@@ -95,7 +113,11 @@
           <h1 class="hero-title">Your Intelligent <br><span class="text-accent">Health Assistant</span></h1>
           <p class="hero-description">Predict diseases with high accuracy using advanced AI. Upload X-rays or enter health reports for instant analysis with confidence scores and risk levels.</p>
           <div class="hero-buttons">
-            <a href="#" class="btn btn-primary btn-lg">Start Prediction <i class="icofont-arrow-right"></i></a>
+            {% if session.user_id %}
+              <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">Go to Dashboard <i class="icofont-arrow-right"></i></a>
+            {% else %}
+              <a href="{{ url_for('signup') }}" class="btn btn-primary btn-lg">Get Started <i class="icofont-arrow-right"></i></a>
+            {% endif %}
             <a href="{{ url_for('about') }}" class="btn btn-outline btn-lg ms-3">Learn More</a>
           </div>
         </div>
@@ -120,7 +142,11 @@
           </div>
           <h3>Lung X-Ray Analysis</h3>
           <p>Upload chest X-rays for Pneumonia, COVID-19, and Tuberculosis detection with heatmap visualization.</p>
-          <a href="#" class="feature-link">Upload X-Ray <i class="icofont-simple-right"></i></a>
+          {% if session.user_id %}
+            <a href="#" class="feature-link">Upload X-Ray <i class="icofont-simple-right"></i></a>
+          {% else %}
+            <a href="{{ url_for('login') }}" class="feature-link">Login to Upload <i class="icofont-simple-right"></i></a>
+          {% endif %}
         </div>
       </div>
       
@@ -131,7 +157,11 @@
           </div>
           <h3>Health Report Analysis</h3>
           <p>Predict diabetes, BP issues, and heart disease risk from your health parameters.</p>
-          <a href="#" class="feature-link">Enter Details <i class="icofont-simple-right"></i></a>
+          {% if session.user_id %}
+            <a href="#" class="feature-link">Enter Details <i class="icofont-simple-right"></i></a>
+          {% else %}
+            <a href="{{ url_for('login') }}" class="feature-link">Login to Start <i class="icofont-simple-right"></i></a>
+          {% endif %}
         </div>
       </div>
       
@@ -142,7 +172,11 @@
           </div>
           <h3>Prediction History</h3>
           <p>Access past predictions, track health trends, and download detailed PDF reports.</p>
-          <a href="#" class="feature-link">View History <i class="icofont-simple-right"></i></a>
+          {% if session.user_id %}
+            <a href="#" class="feature-link">View History <i class="icofont-simple-right"></i></a>
+          {% else %}
+            <a href="{{ url_for('login') }}" class="feature-link">Login to View <i class="icofont-simple-right"></i></a>
+          {% endif %}
         </div>
       </div>
     </div>
@@ -237,7 +271,11 @@
     </div>
     
     <div class="text-center mt-5">
-      <a href="#" class="btn btn-primary btn-lg">Start Prediction Now</a>
+      {% if session.user_id %}
+        <a href="#" class="btn btn-primary btn-lg">Start Prediction Now</a>
+      {% else %}
+        <a href="{{ url_for('signup') }}" class="btn btn-primary btn-lg">Get Started Free</a>
+      {% endif %}
     </div>
   </div>
 </section>
@@ -303,7 +341,11 @@
           <p>Start your AI-powered health prediction journey today with CureWise.</p>
         </div>
         <div class="col-lg-4 text-lg-end">
-          <a href="#" class="btn btn-light btn-lg">Get Started Now</a>
+          {% if session.user_id %}
+            <a href="#" class="btn btn-light btn-lg">Start Prediction</a>
+          {% else %}
+            <a href="{{ url_for('signup') }}" class="btn btn-light btn-lg">Get Started Now</a>
+          {% endif %}
         </div>
       </div>
     </div>

@@ -6,3 +6,4 @@ __pycache__/
 .env
 instance/
 .DS_Store
+curewise-firebase-adminsdk.json

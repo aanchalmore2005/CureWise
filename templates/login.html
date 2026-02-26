@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CureWise - Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+            padding: 20px;
+        }
+        .auth-card {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            max-width: 400px;
+            width: 100%;
+        }
+        .auth-card h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #0f172a;
+            text-align: center;
+        }
+        .auth-card p {
+            text-align: center;
+            color: #475569;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #319795;
+            box-shadow: 0 0 0 3px rgba(49, 151, 149, 0.1);
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #319795 0%, #38b2ac 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 40px -12px rgba(49, 151, 149, 0.3);
+        }
+        .divider {
+            text-align: center;
+            margin: 20px 0;
+            position: relative;
+        }
+        .divider::before,
+        .divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 45%;
+            height: 1px;
+            background: #e2e8f0;
+        }
+        .divider::before {
+            left: 0;
+        }
+        .divider::after {
+            right: 0;
+        }
+        .btn-google {
+            width: 100%;
+            padding: 12px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-google:hover {
+            background: #f8fafc;
+            border-color: #319795;
+        }
+        .btn-google img {
+            width: 20px;
+            height: 20px;
+        }
+        .auth-footer {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .auth-footer a {
+            color: #319795;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+        .error-message {
+            color: #dc2626;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <h2>Welcome to CureWise</h2>
+            <p>Sign in to access your health dashboard</p>
+            
+            <!-- Email/Password Login Form -->
+            <form id="emailLoginForm">
+                <div class="form-group">
+                    <input type="email" id="email" placeholder="Email Address" required>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="password" placeholder="Password" required>
+                </div>
+                <button type="submit" class="btn-primary">Sign In with Email</button>
+            </form>
+            
+            <div class="divider">OR</div>
+            
+            <!-- Google Sign-In Button -->
+            <button id="googleSignIn" class="btn-google">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+                Sign in with Google
+            </button>
+            
+            <div id="errorMessage" class="error-message"></div>
+            
+            <p class="auth-footer">
+                Don't have an account? <a href="{{ url_for('signup') }}">Sign Up</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Firebase SDK - Using v8 for compatibility -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+
+    <script>
+        // Your Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDx9mUcuRi2GCAvuX3OFN9a9gJicBBpxco",
+            authDomain: "curewise-cdc2b.firebaseapp.com",
+            projectId: "curewise-cdc2b",
+            storageBucket: "curewise-cdc2b.firebasestorage.app",
+            messagingSenderId: "351194845939",
+            appId: "1:351194845939:web:ea32fc085d7a5f6a9ddd86"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+
+        // Email/Password Login
+        document.getElementById('emailLoginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = ''; // Clear previous errors
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    // Send to backend
+                    return fetch('/auth/login', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            uid: userCredential.user.uid,
+                            email: userCredential.user.email,
+                            name: userCredential.user.displayName || '',
+                            photo: userCredential.user.photoURL || ''
+                        })
+                    });
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.href = '/';
+                    } else {
+                        errorDiv.textContent = 'Login failed';
+                    }
+                })
+                .catch((error) => {
+                    console.error('Login error:', error);
+                    errorDiv.textContent = error.message;
+                });
+        });
+
+        // Google Sign-In - Fixed version
+        document.getElementById('googleSignIn').addEventListener('click', function(e) {
+            e.preventDefault();
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = ''; // Clear previous errors
+            
+            const provider = new firebase.auth.GoogleAuthProvider();
+            
+            auth.signInWithPopup(provider)
+                .then((result) => {
+                    console.log('Google sign-in successful:', result.user.email);
+                    
+                    // Send to backend
+                    return fetch('/auth/login', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            uid: result.user.uid,
+                            email: result.user.email,
+                            name: result.user.displayName,
+                            photo: result.user.photoURL
+                        })
+                    });
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.href = '/';
+                    } else {
+                        errorDiv.textContent = 'Login failed';
+                    }
+                })
+                .catch((error) => {
+                    console.error('Google sign-in error:', error);
+                    
+                    // Handle specific errors
+                    if (error.code === 'auth/popup-closed-by-user') {
+                        errorDiv.textContent = 'Popup closed. Please try again.';
+                    } else if (error.code === 'auth/unauthorized-domain') {
+                        errorDiv.textContent = 'Domain not authorized. Add 127.0.0.1 to Firebase authorized domains.';
+                    } else {
+                        errorDiv.textContent = error.message;
+                    }
+                });
+        });
+
+        // Handle redirect result (for mobile)
+        auth.getRedirectResult().then((result) => {
+            if (result.user) {
+                console.log('Redirect sign-in successful');
+                fetch('/auth/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        uid: result.user.uid,
+                        email: result.user.email,
+                        name: result.user.displayName,
+                        photo: result.user.photoURL
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.href = '/';
+                    }
+                });
+            }
+        }).catch((error) => {
+            console.error('Redirect error:', error);
+        });
+    </script>
+</body>
+</html>
