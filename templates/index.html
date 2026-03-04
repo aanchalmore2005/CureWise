@@ -60,7 +60,7 @@
           <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
           
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Predict</a>
+            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">History</a>
             <ul class="dropdown-menu">
               <li><a class="dropdown-item" href="#">Image Scan (X-Ray)</a></li>
               <li><a class="dropdown-item" href="#">Health Report</a></li>
@@ -106,42 +106,32 @@
 <section class="hero-section">
   <div class="hero-overlay"></div>
   <div class="container">
-    <div class="row align-items-center">
-      <div class="col-lg-7">
-        <div class="hero-content">
+    <div class="row">
+      <div class="col-lg-12">
+        <div class="hero-content text-center">
           <span class="hero-subtitle">CUREWISE - AI DISEASE PREDICTION</span>
-          <h1 class="hero-title">Your Intelligent <br><span class="text-accent">Health Assistant</span></h1>
-          <p class="hero-description">Predict diseases with high accuracy using advanced AI. Upload X-rays or enter health reports for instant analysis with confidence scores and risk levels.</p>
-          <div class="hero-buttons">
+          <h1 class="hero-title">Your Intelligent <span class="text-accent">Health Assistant</span></h1>
+          <!-- <p class="hero-description mx-auto" style="max-width: 800px; margin-bottom: 40px;">Predict diseases with high accuracy using advanced AI.</p> -->
+          <div class="hero-buttons mb-5">
             {% if session.user_id %}
               <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">Go to Dashboard <i class="icofont-arrow-right"></i></a>
             {% else %}
               <a href="{{ url_for('signup') }}" class="btn btn-primary btn-lg">Get Started <i class="icofont-arrow-right"></i></a>
             {% endif %}
-            <a href="{{ url_for('about') }}" class="btn btn-outline btn-lg ms-3">Learn More</a>
           </div>
-        </div>
-      </div>
-      <div class="col-lg-5">
-        <div class="hero-image">
-          <img src="{{ url_for('static', filename='images/about/img-3.jpg') }}" alt="AI Health" class="img-fluid rounded-4 floating">
         </div>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- Features Section -->
-<section class="features-section">
-  <div class="container">
-    <div class="row">
-      <div class="col-lg-4 col-md-6">
+    
+    <!-- Horizontal Feature Cards Section - Side by side -->
+    <div class="row justify-content-center">
+      <div class="col-lg-5 col-md-6 mb-4">
         <div class="feature-card">
           <div class="feature-icon">
-            <i class="icofont-x-ray"></i>
+            <i class="icofont-medical-sign-alt"></i>
           </div>
           <h3>Lung X-Ray Analysis</h3>
-          <p>Upload chest X-rays for Pneumonia, COVID-19, and Tuberculosis detection with heatmap visualization.</p>
+          <p>Chest X-ray Pneumonia & TB detection with heatmap.</p>
           {% if session.user_id %}
             <a href="#" class="feature-link">Upload X-Ray <i class="icofont-simple-right"></i></a>
           {% else %}
@@ -150,13 +140,13 @@
         </div>
       </div>
       
-      <div class="col-lg-4 col-md-6">
+      <div class="col-lg-5 col-md-6 mb-4">
         <div class="feature-card">
           <div class="feature-icon">
             <i class="icofont-heart-beat-alt"></i>
           </div>
           <h3>Health Report Analysis</h3>
-          <p>Predict diabetes, BP issues, and heart disease risk from your health parameters.</p>
+          <p>Diabetes, BP & heart risk prediction from health data.</p>
           {% if session.user_id %}
             <a href="#" class="feature-link">Enter Details <i class="icofont-simple-right"></i></a>
           {% else %}
@@ -164,7 +154,14 @@
           {% endif %}
         </div>
       </div>
-      
+    </div>
+  </div>
+</section>
+
+<!-- Features Section (Now with Prediction History and other features) -->
+<section class="features-section">
+  <div class="container">
+    <div class="row">
       <div class="col-lg-4 col-md-6">
         <div class="feature-card">
           <div class="feature-icon">
@@ -176,6 +173,32 @@
             <a href="#" class="feature-link">View History <i class="icofont-simple-right"></i></a>
           {% else %}
             <a href="{{ url_for('login') }}" class="feature-link">Login to View <i class="icofont-simple-right"></i></a>
+          {% endif %}
+        </div>
+      </div>
+      
+      <div class="col-lg-4 col-md-6">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <i class="icofont-brain-alt"></i>
+          </div>
+          <h3>AI Accuracy</h3>
+          <p>Our models are trained on thousands of medical images and reports for 95% accuracy.</p>
+          <a href="#" class="feature-link">Learn More <i class="icofont-simple-right"></i></a>
+        </div>
+      </div>
+      
+      <div class="col-lg-4 col-md-6">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <i class="icofont-file-pdf"></i>
+          </div>
+          <h3>PDF Reports</h3>
+          <p>Download detailed reports with confidence scores and doctor recommendations.</p>
+          {% if session.user_id %}
+            <a href="#" class="feature-link">Generate Report <i class="icofont-simple-right"></i></a>
+          {% else %}
+            <a href="{{ url_for('login') }}" class="feature-link">Login to Access <i class="icofont-simple-right"></i></a>
           {% endif %}
         </div>
       </div>
@@ -281,7 +304,7 @@
 </section>
 
 <!-- Testimonials Section -->
-<section class="testimonials-section">
+<!-- <section class="testimonials-section">
   <div class="container">
     <div class="section-header text-center">
       <span class="section-subtitle">TESTIMONIALS</span>
@@ -329,7 +352,7 @@
       </div>
     </div>
   </div>
-</section>
+</section> -->
 
 <!-- CTA Section -->
 <section class="cta-section">
