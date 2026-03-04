@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CureWise - Health Profile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='plugins/bootstrap/css/bootstrap.min.css') }}">
+    <!-- Icon Fonts -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='plugins/icofont/icofont.min.css') }}">
+    <style>
+        /* Using your EXACT theme colors from style.css */
+        :root {
+            --primary: #13c5dd;
+            --primary-dark: #0fa3b8;
+            --primary-light: #4fd9ee;
+            --primary-soft: rgba(19, 197, 221, 0.1);
+            --dark: #0F172A;
+            --gray-600: #475569;
+            --gray-400: #94A3B8;
+            --gray-200: #E2E8F0;
+            --light: #F8FAFC;
+            --white: #FFFFFF;
+        }
+
+        .profile-container {
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        
+        .profile-header {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--gray-200);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .profile-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+        }
+        
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            border: 4px solid var(--white);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .profile-avatar i {
+            font-size: 60px;
+            color: var(--white);
+        }
+        
+        .profile-avatar-img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        
+        .profile-name {
+            font-size: 28px;
+            color: var(--dark);
+            margin-bottom: 5px;
+            text-align: center;
+        }
+        
+        .profile-meta {
+            text-align: center;
+            color: var(--gray-600);
+            margin-bottom: 20px;
+        }
+        
+        .profile-meta span {
+            display: inline-block;
+            margin: 0 10px;
+        }
+        
+        .profile-meta i {
+            color: #13c5dd;
+            margin-right: 5px;
+        }
+        
+        .profile-section {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--gray-200);
+            position: relative;
+        }
+        
+        .profile-section h3 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .profile-section h3 i {
+            color: #13c5dd;
+            font-size: 24px;
+        }
+        
+        .profile-section h3::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--gray-200);
+            margin-left: 15px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--dark);
+            font-size: 14px;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--gray-200);
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: var(--white);
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #13c5dd;
+            box-shadow: 0 0 0 3px rgba(19, 197, 221, 0.1);
+        }
+        
+        .form-group input:read-only,
+        .form-group input:disabled {
+            background: var(--light);
+            color: var(--gray-600);
+        }
+        
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            color: var(--dark);
+            font-weight: 400;
+        }
+        
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #13c5dd;
+        }
+        
+        .condition-tag {
+            display: inline-block;
+            padding: 6px 15px;
+            background: rgba(19, 197, 221, 0.1);
+            color: #0fa3b8;
+            border-radius: 50px;
+            font-size: 14px;
+            margin: 0 5px 10px 0;
+            border: 1px solid #4fd9ee;
+        }
+        
+        .edit-toggle {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 20px;
+        }
+        
+        .btn-edit {
+            padding: 10px 25px;
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            color: var(--gray-600);
+            border-radius: 50px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-edit:hover {
+            background: rgba(19, 197, 221, 0.1);
+            color: #13c5dd;
+            border-color: #13c5dd;
+        }
+        
+        .btn-save {
+            padding: 10px 25px;
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            color: var(--white);
+            border: none;
+            border-radius: 50px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 40px -12px rgba(19, 197, 221, 0.3);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 4px;
+            margin: 20px 0 5px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .photo-upload {
+            text-align: center;
+            margin-top: 10px;
+        }
+        
+        .photo-upload-btn {
+            display: inline-block;
+            padding: 8px 20px;
+            background: rgba(19, 197, 221, 0.1);
+            color: #13c5dd;
+            border-radius: 50px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .photo-upload-btn:hover {
+            background: #13c5dd;
+            color: var(--white);
+        }
+        
+        .photo-upload input {
+            display: none;
+        }
+        
+        .readonly-mode .form-group input:not([type="checkbox"]),
+        .readonly-mode .form-group select,
+        .readonly-mode .checkbox-group input {
+            pointer-events: none;
+            background: var(--light);
+            opacity: 0.9;
+        }
+        
+        .edit-mode .form-group input:not([type="checkbox"]),
+        .edit-mode .form-group select,
+        .edit-mode .checkbox-group input {
+            pointer-events: auto;
+            background: var(--white);
+            border-color: #13c5dd;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .badge-success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        
+        .badge-warning {
+            background: #feebc8;
+            color: #744210;
+        }
+        
+        .info-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(19, 197, 221, 0.1);
+            border: 1px solid #13c5dd;
+            border-radius: 10px;
+            color: #0fa3b8;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .checkbox-group {
+                grid-template-columns: 1fr;
+            }
+            
+            .profile-meta span {
+                display: block;
+                margin: 5px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Modern Header Start (same as your other pages) -->
+<header class="modern-header">
+  <div class="top-bar">
+    <div class="container">
+      <div class="row align-items-center">
+        <div class="col-md-6">
+          <div class="contact-info">
+            <span><i class="icofont-envelope"></i> support@curewise.com</span>
+            <span class="ms-3"><i class="icofont-ui-clock"></i> 24/7 AI Health Platform</span>
+          </div>
+        </div>
+        <div class="col-md-6 text-end">
+          <div class="emergency">
+            <i class="icofont-phone-circle"></i>
+            <span class="fw-bold">Emergency: +1-800-CUREWISE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <nav class="navbar navbar-expand-lg">
+    <div class="container">
+      <a class="navbar-brand" href="{{ url_for('home') }}">
+        <span class="brand-text">CURE<span class="text-accent">WISE</span></span>
+      </a>
+      
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+        <span class="icofont-navigation-menu"></span>
+      </button>
+      
+      <div class="collapse navbar-collapse" id="navbarMain">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
+          <li class="nav-item"><a class="nav-link active" href="{{ url_for('profile') }}">Profile</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
+          
+          <!-- User Dropdown -->
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+              <i class="icofont-user"></i> {{ session.user_name or 'User' }}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<!-- Profile Content -->
+<div class="profile-container">
+    <!-- Profile Header Card -->
+    <div class="profile-header">
+        <div class="row align-items-center">
+            <div class="col-md-3 text-center">
+                <div class="profile-avatar">
+                    {% if user.photo %}
+                        <img src="{{ user.photo }}" alt="Profile" class="profile-avatar-img">
+                    {% else %}
+                        <i class="icofont-user-alt-7"></i>
+                    {% endif %}
+                </div>
+                <div class="photo-upload">
+                    <label for="photoUpload" class="photo-upload-btn">
+                        <i class="icofont-camera"></i> Change Photo
+                    </label>
+                    <input type="file" id="photoUpload" accept="image/*">
+                </div>
+            </div>
+            <div class="col-md-9">
+                <h2 class="profile-name">{{ user.name or session.user_name }}</h2>
+                <div class="profile-meta">
+                    <span><i class="icofont-ui-email"></i> {{ user.email or session.user_email }}</span>
+                    <span><i class="icofont-calendar"></i> Member since {{ user.created_at.strftime('%B %Y') if user.created_at else 'March 2025' }}</span>
+                </div>
+                
+                <!-- Profile Completion Progress -->
+                {% set profile_completion = 0 %}
+                {% if user.dob %} {% set profile_completion = profile_completion + 12.5 %} {% endif %}
+                {% if user.gender %} {% set profile_completion = profile_completion + 12.5 %} {% endif %}
+                {% if user.blood_group %} {% set profile_completion = profile_completion + 12.5 %} {% endif %}
+                {% if user.height and user.weight %} {% set profile_completion = profile_completion + 12.5 %} {% endif %}
+                {% if user.bp_systolic %} {% set profile_completion = profile_completion + 12.5 %} {% endif %}
+                {% if user.conditions %} {% set profile_completion = profile_completion + 12.5 %} {% endif %}
+                {% if user.smoking %} {% set profile_completion = profile_completion + 12.5 %} {% endif %}
+                {% if user.emergency_name %} {% set profile_completion = profile_completion + 12.5 %} {% endif %}
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: {{ profile_completion }}%"></div>
+                </div>
+                <small>Profile {{ profile_completion|round }}% complete</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit/Save Toggle -->
+    <div class="edit-toggle">
+        <button id="editBtn" class="btn-edit" onclick="toggleEdit()">
+            <i class="icofont-edit"></i> Edit Profile
+        </button>
+        <button id="saveBtn" class="btn-save" style="display: none;" onclick="saveProfile()">
+            <i class="icofont-save"></i> Save Changes
+        </button>
+    </div>
+    
+    <!-- Profile Form -->
+    <form id="profileForm" method="POST" action="{{ url_for('profile') }}" class="readonly-mode">
+        <!-- Personal Information Section -->
+        <div class="profile-section">
+            <h3><i class="icofont-user"></i> Personal Information</h3>
+            <div class="info-grid">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" name="name" value="{{ user.name or session.user_name }}">
+                </div>
+                
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" value="{{ user.email or session.user_email }}" disabled>
+                </div>
+                
+                <div class="form-group">
+                    <label>Date of Birth</label>
+                    <input type="date" name="dob" value="{{ user.dob }}">
+                </div>
+                
+                <div class="form-group">
+                    <label>Age</label>
+                    <input type="text" value="{{ age or 'Not calculated' }} years" disabled>
+                </div>
+                
+                <div class="form-group">
+                    <label>Gender</label>
+                    <select name="gender">
+                        <option value="male" {% if user.gender == 'male' %}selected{% endif %}>Male</option>
+                        <option value="female" {% if user.gender == 'female' %}selected{% endif %}>Female</option>
+                        <option value="other" {% if user.gender == 'other' %}selected{% endif %}>Other</option>
+                        <option value="prefer-not" {% if user.gender == 'prefer-not' %}selected{% endif %}>Prefer not to say</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Blood Group</label>
+                    <select name="blood_group">
+                        <option value="">Select Blood Group</option>
+                        <option value="A+" {% if user.blood_group == 'A+' %}selected{% endif %}>A+</option>
+                        <option value="A-" {% if user.blood_group == 'A-' %}selected{% endif %}>A-</option>
+                        <option value="B+" {% if user.blood_group == 'B+' %}selected{% endif %}>B+</option>
+                        <option value="B-" {% if user.blood_group == 'B-' %}selected{% endif %}>B-</option>
+                        <option value="AB+" {% if user.blood_group == 'AB+' %}selected{% endif %}>AB+</option>
+                        <option value="AB-" {% if user.blood_group == 'AB-' %}selected{% endif %}>AB-</option>
+                        <option value="O+" {% if user.blood_group == 'O+' %}selected{% endif %}>O+</option>
+                        <option value="O-" {% if user.blood_group == 'O-' %}selected{% endif %}>O-</option>
+                        <option value="unknown" {% if user.blood_group == 'unknown' %}selected{% endif %}>Unknown</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Body Measurements Section -->
+        <div class="profile-section">
+            <h3><i class="icofont-ruler"></i> Body Measurements</h3>
+            <div class="info-grid">
+                <div class="form-group">
+                    <label>Height (cm)</label>
+                    <input type="number" name="height" value="{{ user.height }}" step="0.1" placeholder="175">
+                </div>
+                
+                <div class="form-group">
+                    <label>Weight (kg)</label>
+                    <input type="number" name="weight" value="{{ user.weight }}" step="0.1" placeholder="70">
+                </div>
+                
+                <div class="form-group">
+                    <label>BMI</label>
+                    {% if user.bmi %}
+                        <input type="text" value="{{ user.bmi }}" disabled>
+                    {% elif user.height and user.weight %}
+                        {% set bmi = (user.weight / ((user.height/100) ** 2))|round(1) %}
+                        <input type="text" value="{{ bmi }} (Calculated)" disabled>
+                    {% else %}
+                        <input type="text" value="Enter height & weight" disabled>
+                    {% endif %}
+                </div>
+                
+                <div class="form-group">
+                    <label>Last Updated</label>
+                    <input type="text" value="{{ user.profile_updated.strftime('%d %B %Y') if user.profile_updated else 'Not updated' }}" disabled>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Medical Information Section -->
+        <div class="profile-section">
+            <h3><i class="icofont-heart-beat-alt"></i> Medical Information</h3>
+            <div class="info-grid">
+                <div class="form-group">
+                    <label>Systolic BP (mmHg)</label>
+                    <input type="number" name="bp_systolic" value="{{ user.bp_systolic }}" placeholder="120">
+                </div>
+                
+                <div class="form-group">
+                    <label>Diastolic BP (mmHg)</label>
+                    <input type="number" name="bp_diastolic" value="{{ user.bp_diastolic }}" placeholder="80">
+                </div>
+                
+                <div class="form-group">
+                    <label>Blood Sugar (mg/dL)</label>
+                    <input type="number" name="blood_sugar" value="{{ user.blood_sugar }}" step="0.1" placeholder="95">
+                </div>
+                
+                <div class="form-group">
+                    <label>Cholesterol (mg/dL)</label>
+                    <input type="number" name="cholesterol" value="{{ user.cholesterol }}" step="0.1" placeholder="180">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Pre-existing Conditions Section -->
+        <div class="profile-section">
+            <h3><i class="icofont-doctor"></i> Pre-existing Conditions</h3>
+            
+            <!-- Display existing conditions as tags -->
+            <div class="mb-3">
+                {% if user.conditions %}
+                    {% for condition in user.conditions %}
+                        <span class="condition-tag">{{ condition|replace('_', ' ')|title }}</span>
+                    {% endfor %}
+                {% else %}
+                    <span class="condition-tag">None reported</span>
+                {% endif %}
+            </div>
+            
+            <div class="checkbox-group">
+                <label>
+                    <input type="checkbox" name="conditions" value="diabetes" 
+                        {% if user.conditions and 'diabetes' in user.conditions %}checked{% endif %}>
+                    Diabetes
+                </label>
+                <label>
+                    <input type="checkbox" name="conditions" value="hypertension"
+                        {% if user.conditions and 'hypertension' in user.conditions %}checked{% endif %}>
+                    Hypertension
+                </label>
+                <label>
+                    <input type="checkbox" name="conditions" value="heart_disease"
+                        {% if user.conditions and 'heart_disease' in user.conditions %}checked{% endif %}>
+                    Heart Disease
+                </label>
+                <label>
+                    <input type="checkbox" name="conditions" value="asthma"
+                        {% if user.conditions and 'asthma' in user.conditions %}checked{% endif %}>
+                    Asthma
+                </label>
+                <label>
+                    <input type="checkbox" name="conditions" value="thyroid"
+                        {% if user.conditions and 'thyroid' in user.conditions %}checked{% endif %}>
+                    Thyroid
+                </label>
+                <label>
+                    <input type="checkbox" name="conditions" value="arthritis"
+                        {% if user.conditions and 'arthritis' in user.conditions %}checked{% endif %}>
+                    Arthritis
+                </label>
+            </div>
+        </div>
+        
+        <!-- Lifestyle Factors Section -->
+        <div class="profile-section">
+            <h3><i class="icofont-lifestyle"></i> Lifestyle Factors</h3>
+            <div class="info-grid">
+                <div class="form-group">
+                    <label>Smoking</label>
+                    <select name="smoking">
+                        <option value="">Select</option>
+                        <option value="never" {% if user.smoking == 'never' %}selected{% endif %}>Never smoked</option>
+                        <option value="former" {% if user.smoking == 'former' %}selected{% endif %}>Former smoker</option>
+                        <option value="current" {% if user.smoking == 'current' %}selected{% endif %}>Current smoker</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Alcohol</label>
+                    <select name="alcohol">
+                        <option value="">Select</option>
+                        <option value="never" {% if user.alcohol == 'never' %}selected{% endif %}>Never</option>
+                        <option value="occasional" {% if user.alcohol == 'occasional' %}selected{% endif %}>Occasionally</option>
+                        <option value="regular" {% if user.alcohol == 'regular' %}selected{% endif %}>Regularly</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Exercise</label>
+                    <select name="exercise">
+                        <option value="">Select</option>
+                        <option value="daily" {% if user.exercise == 'daily' %}selected{% endif %}>Daily</option>
+                        <option value="weekly" {% if user.exercise == 'weekly' %}selected{% endif %}>Weekly</option>
+                        <option value="rarely" {% if user.exercise == 'rarely' %}selected{% endif %}>Rarely</option>
+                        <option value="never" {% if user.exercise == 'never' %}selected{% endif %}>Never</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Sleep (hours/night)</label>
+                    <input type="number" name="sleep" value="{{ user.sleep }}" step="0.5" min="0" max="24" placeholder="7-9">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Emergency Contact Section -->
+        <div class="profile-section">
+            <h3><i class="icofont-phone"></i> Emergency Contact</h3>
+            <div class="info-grid">
+                <div class="form-group">
+                    <label>Contact Name</label>
+                    <input type="text" name="emergency_name" value="{{ user.emergency_name }}" placeholder="Full name">
+                </div>
+                
+                <div class="form-group">
+                    <label>Relationship</label>
+                    <input type="text" name="emergency_relation" value="{{ user.emergency_relation }}" placeholder="Spouse, Parent, etc.">
+                </div>
+                
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="tel" name="emergency_phone" value="{{ user.emergency_phone }}" placeholder="+1 234 567 8900">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Hidden submit button for form submission -->
+        <button type="submit" id="submitForm" style="display: none;">Submit</button>
+    </form>
+</div>
+
+<!-- Modern Footer -->
+<footer class="modern-footer">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="footer-widget">
+                    <h3 class="footer-brand">CURE<span class="text-accent">WISE</span></h3>
+                    <p>AI-powered disease prediction system for early detection and better health outcomes.</p>
+                </div>
+            </div>
+            
+            <div class="col-lg-2 col-md-6">
+                <div class="footer-widget">
+                    <h4>Predict</h4>
+                    <ul>
+                        <li><a href="#">Lung X-Ray</a></li>
+                        <li><a href="#">Health Report</a></li>
+                        <li><a href="#">My History</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="col-lg-2 col-md-6">
+                <div class="footer-widget">
+                    <h4>Support</h4>
+                    <ul>
+                        <li><a href="#">FAQs</a></li>
+                        <li><a href="{{ url_for('contact') }}">Contact</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="footer-widget">
+                    <h4>Get in Touch</h4>
+                    <ul class="contact-info">
+                        <li><i class="icofont-envelope"></i> support@curewise.com</li>
+                        <li><i class="icofont-phone"></i> +1-800-CUREWISE</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer-bottom">
+            <div class="row">
+                <div class="col-lg-12 text-center">
+                    <p class="copyright">&copy; 2025 CureWise. All rights reserved.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- Scripts -->
+<script src="{{ url_for('static', filename='plugins/jquery/jquery.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Toggle between read-only and edit mode
+    function toggleEdit() {
+        const form = document.getElementById('profileForm');
+        const editBtn = document.getElementById('editBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        
+        form.classList.remove('readonly-mode');
+        form.classList.add('edit-mode');
+        
+        editBtn.style.display = 'none';
+        saveBtn.style.display = 'inline-block';
+    }
+    
+    // Save profile changes
+    function saveProfile() {
+        document.getElementById('submitForm').click();
+    }
+    
+    // Handle photo upload (placeholder - will need backend)
+    document.getElementById('photoUpload')?.addEventListener('change', function(e) {
+        if (e.target.files.length > 0) {
+            alert('Photo upload will be implemented with Firebase Storage');
+            // You'll add actual upload code here later
+        }
+    });
+    
+    // Auto-calculate BMI when height/weight changes (in edit mode)
+    const heightInput = document.querySelector('input[name="height"]');
+    const weightInput = document.querySelector('input[name="weight"]');
+    
+    if (heightInput && weightInput) {
+        heightInput.addEventListener('input', calculateBMI);
+        weightInput.addEventListener('input', calculateBMI);
+    }
+    
+    function calculateBMI() {
+        const height = parseFloat(document.querySelector('input[name="height"]')?.value);
+        const weight = parseFloat(document.querySelector('input[name="weight"]')?.value);
+        
+        if (height && weight && height > 0 && weight > 0) {
+            const bmi = (weight / ((height/100) ** 2)).toFixed(1);
+            // You could display this somewhere
+            console.log('BMI:', bmi);
+        }
+    }
+</script>
+
+</body>
+</html>

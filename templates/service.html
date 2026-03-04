@@ -22,7 +22,7 @@
 
 <body>
 
-<!-- Modern Header Start -->
+<!-- Modern Header Start - SAME AS INDEX.HTML -->
 <header class="modern-header">
   <div class="top-bar">
     <div class="container">
@@ -58,35 +58,19 @@
           <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
           <li class="nav-item"><a class="nav-link active" href="{{ url_for('service') }}">Services</a></li>
-          
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Predict</a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="#">Image Scan (X-Ray)</a></li>
-              <li><a class="dropdown-item" href="#">Health Report</a></li>
-              <li><a class="dropdown-item" href="#">My History</a></li>
-            </ul>
-          </li>
-          
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Dashboard</a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item" href="#">My Dashboard</a></li>
-            </ul>
-          </li>
-          
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
           
-          <!-- Authentication Buttons - Dynamic based on session -->
+          <!-- Authentication - Dynamic based on session -->
           {% if session.user_id %}
-            <!-- User is logged in -->
+            <!-- User is logged in - Dropdown with username -->
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
                 <i class="icofont-user"></i> {{ session.user_name or 'User' }}
               </a>
-              <ul class="dropdown-menu">
+              <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="{{ url_for('dashboard') }}">Dashboard</a></li>
-                <li><a class="dropdown-item" href="{{ url_for('profile') }}">Profile</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li>
               </ul>
@@ -381,7 +365,17 @@
 
 <!-- Scripts -->
 <script src="{{ url_for('static', filename='plugins/jquery/jquery.js') }}"></script>
-<script src="{{ url_for('static', filename='plugins/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize Bootstrap dropdowns
+    var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'))
+    var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+        return new bootstrap.Dropdown(dropdownToggleEl)
+    });
+    console.log('Dropdowns initialized');
+});
+</script>
 </body>
 </html>
