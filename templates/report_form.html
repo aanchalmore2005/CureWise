@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CureWise - Health Report Analysis</title>
+    <title>CureWise - Health Report & Diabetes Analysis</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='plugins/bootstrap/css/bootstrap.min.css') }}">
@@ -12,7 +12,7 @@
     <style>
         /* Using your exact theme colors */
         .report-container {
-            max-width: 800px;
+            max-width: 900px;
             margin: 50px auto;
             padding: 20px;
         }
@@ -194,6 +194,36 @@
             box-shadow: 0 20px 40px -12px rgba(19, 197, 221, 0.3);
         }
         
+        .btn-use-profile {
+            padding: 8px 16px;
+            background: transparent;
+            border: 1px solid #13c5dd;
+            color: #13c5dd;
+            border-radius: 50px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-left: 10px;
+        }
+        
+        .btn-use-profile:hover {
+            background: rgba(19, 197, 221, 0.1);
+        }
+        
+        .normal-range {
+            font-size: 12px;
+            color: #10b981;
+        }
+        
+        .badge-info {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-left: 5px;
+        }
+        
         @media (max-width: 768px) {
             .summary-grid {
                 grid-template-columns: 1fr 1fr;
@@ -265,13 +295,18 @@
 <!-- Report Form Content -->
 <div class="report-container">
     <div class="report-header">
-        <h1><i class="icofont-heart-beat-alt"></i> Health Report Analysis</h1>
-        <p>Enter your current health measurements for AI-powered risk assessment</p>
+        <h1><i class="icofont-heart-beat-alt"></i> Complete Health Analysis</h1>
+        <p>Diabetes Risk Assessment + General Health Report</p>
     </div>
     
     <!-- Profile Summary Card -->
     <div class="profile-summary">
-        <h3><i class="icofont-user"></i> Your Profile Summary</h3>
+        <h3>
+            <i class="icofont-user"></i> Your Profile Summary
+            <button class="btn-use-profile" onclick="fillFromProfile()">
+                <i class="icofont-ui-user"></i> Use My Profile Data
+            </button>
+        </h3>
         <div class="summary-grid">
             <div class="summary-item">
                 <div class="summary-label">Age</div>
@@ -286,47 +321,105 @@
                 <div class="summary-value">{{ user.bmi or 'Calculate' }}</div>
             </div>
             <div class="summary-item">
-                <div class="summary-label">Conditions</div>
-                <div class="summary-value">
-                    {% if user.conditions %}
-                        {{ user.conditions|length }} reported
-                    {% else %}
-                        0 reported
-                    {% endif %}
-                </div>
+                <div class="summary-label">Blood Sugar</div>
+                <div class="summary-value">{{ user.blood_sugar or 'Not set' }}</div>
             </div>
         </div>
         <div class="info-box">
             <i class="icofont-info-circle"></i>
-            <p>We've auto-filled what we know from your profile. Update your profile for more accurate predictions.</p>
+            <p>We've added diabetes-specific fields below. Fill them for accurate diabetes risk prediction.</p>
         </div>
     </div>
     
     <!-- Health Report Form -->
     <form class="report-form" method="POST" action="{{ url_for('health_report') }}">
+        <!-- Diabetes-Specific Section (NEW) -->
         <div class="form-section">
-            <h4><i class="icofont-heart"></i> Current Blood Pressure</h4>
+            <h4><i class="icofont-blood-drop"></i> Diabetes Risk Assessment <span class="badge-info">NEW</span></h4>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Systolic (mmHg)</label>
-                    <input type="number" name="bp_systolic" value="{{ user.bp_systolic or '' }}" placeholder="120" required>
-                    <small>Top number</small>
+                    <label>Pregnancies</label>
+                    <input type="number" name="pregnancies" id="pregnancies" min="0" max="20" 
+                           value="{{ request.form.get('pregnancies') or user.get('pregnancies', '') }}" 
+                           placeholder="e.g., 2" required>
+                    <small>Number of times pregnant</small>
+                </div>
+                <div class="form-group">
+                    <label>Glucose Level (mg/dL)</label>
+                    <input type="number" name="glucose" id="glucose" min="0" max="300" step="0.1"
+                           value="{{ request.form.get('glucose') or user.get('blood_sugar', '') }}" 
+                           placeholder="e.g., 120" required>
+                    <small>Normal: 70-140 <span class="normal-range">✓</span></small>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Blood Pressure (mmHg)</label>
+                    <input type="number" name="bp_systolic" id="bp_systolic" min="0" max="200"
+                           value="{{ request.form.get('bp_systolic') or user.get('bp_systolic', '') }}" 
+                           placeholder="Systolic (e.g., 120)" required>
+                    <small>Systolic pressure</small>
                 </div>
                 <div class="form-group">
                     <label>Diastolic (mmHg)</label>
-                    <input type="number" name="bp_diastolic" value="{{ user.bp_diastolic or '' }}" placeholder="80" required>
-                    <small>Bottom number</small>
+                    <input type="number" name="bp_diastolic" id="bp_diastolic" min="0" max="200"
+                           value="{{ request.form.get('bp_diastolic') or user.get('bp_diastolic', '') }}" 
+                           placeholder="Diastolic (e.g., 80)" required>
+                    <small>Diastolic pressure</small>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Skin Thickness (mm)</label>
+                    <input type="number" name="skin_thickness" id="skin_thickness" min="0" max="100" step="0.1"
+                           value="{{ request.form.get('skin_thickness') or '20' }}" 
+                           placeholder="e.g., 20" required>
+                    <small>Triceps skin fold thickness</small>
+                </div>
+                <div class="form-group">
+                    <label>Insulin Level (mu U/ml)</label>
+                    <input type="number" name="insulin" id="insulin" min="0" max="1000" step="0.1"
+                           value="{{ request.form.get('insulin') or '80' }}" 
+                           placeholder="e.g., 80" required>
+                    <small>2-Hour serum insulin</small>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>BMI (Body Mass Index)</label>
+                    <input type="number" name="bmi" id="bmi" min="10" max="70" step="0.1"
+                           value="{{ request.form.get('bmi') or user.get('bmi', '') }}" 
+                           placeholder="e.g., 25.5" required>
+                    <small>Weight(kg) / Height(m)²</small>
+                </div>
+                <div class="form-group">
+                    <label>Diabetes Pedigree Function</label>
+                    <input type="number" name="dpf" id="dpf" min="0" max="3" step="0.01"
+                           value="{{ request.form.get('dpf') or '0.5' }}" 
+                           placeholder="e.g., 0.5" required>
+                    <small>Diabetes family history score</small>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Age</label>
+                    <input type="number" name="age" id="age" min="1" max="120" 
+                           value="{{ request.form.get('age') or user.get('age', '') }}" 
+                           placeholder="e.g., 35" required>
+                    <small>Your current age</small>
                 </div>
             </div>
         </div>
         
+        <!-- Existing Health Report Sections -->
         <div class="form-section">
-            <h4><i class="icofont-blood"></i> Blood Sugar & Cholesterol</h4>
+            <h4><i class="icofont-heart"></i> Current Blood Pressure (already entered above)</h4>
+            <p class="text-muted small">Values from diabetes section will be used</p>
+        </div>
+        
+        <div class="form-section">
+            <h4><i class="icofont-blood"></i> Additional Blood Tests</h4>
             <div class="form-row">
-                <div class="form-group">
-                    <label>Blood Sugar (mg/dL)</label>
-                    <input type="number" name="blood_sugar" value="{{ user.blood_sugar or '' }}" step="0.1" placeholder="95" required>
-                </div>
                 <div class="form-group">
                     <label>Cholesterol (mg/dL)</label>
                     <input type="number" name="cholesterol" value="{{ user.cholesterol or '' }}" step="0.1" placeholder="180">
@@ -347,17 +440,67 @@
         <div class="form-section">
             <h4><i class="icofont-stethoscope"></i> Symptoms (Optional)</h4>
             <div class="form-group">
-                <textarea name="symptoms" rows="3" placeholder="Describe any symptoms you're experiencing (e.g., fatigue, headache, shortness of breath)"></textarea>
+                <textarea name="symptoms" rows="3" placeholder="Describe any symptoms you're experiencing (e.g., fatigue, headache, shortness of breath, frequent urination, excessive thirst)"></textarea>
             </div>
         </div>
         
         <button type="submit" class="btn-analyze">
-            <i class="icofont-chart-line"></i> Analyze Health Report
+            <i class="icofont-chart-line"></i> Complete Health Analysis
         </button>
     </form>
 </div>
 
-<!-- Modern Footer (same as index.html) -->
+<!-- JavaScript to fill from profile -->
+<script>
+function fillFromProfile() {
+    {% if user %}
+    // Fill diabetes-specific fields
+    {% if user.get('age') %}
+    document.getElementById('age').value = "{{ user.get('age', '') }}";
+    {% endif %}
+    
+    {% if user.get('bmi') %}
+    document.getElementById('bmi').value = "{{ user.get('bmi', '') }}";
+    {% endif %}
+    
+    {% if user.get('blood_sugar') %}
+    document.getElementById('glucose').value = "{{ user.get('blood_sugar', '') }}";
+    {% endif %}
+    
+    {% if user.get('bp_systolic') %}
+    document.getElementById('bp_systolic').value = "{{ user.get('bp_systolic', '') }}";
+    {% endif %}
+    
+    {% if user.get('bp_diastolic') %}
+    document.getElementById('bp_diastolic').value = "{{ user.get('bp_diastolic', '') }}";
+    {% endif %}
+    
+    alert('Profile data loaded! Review and adjust if needed.');
+    {% endif %}
+}
+
+// Add input validation
+document.addEventListener('DOMContentLoaded', function() {
+    const inputs = document.querySelectorAll('input[type="number"]');
+    inputs.forEach(input => {
+        input.addEventListener('change', function() {
+            const min = parseFloat(this.min);
+            const max = parseFloat(this.max);
+            const value = parseFloat(this.value);
+            
+            if (value < min) {
+                this.value = min;
+                alert(`Minimum value is ${min}`);
+            } else if (value > max) {
+                this.value = max;
+                alert(`Maximum value is ${max}`);
+            }
+        });
+    });
+});
+</script>
+
+<!-- Modern Footer -->
 <footer class="modern-footer">
     <div class="container">
         <div class="row">
