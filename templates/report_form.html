@@ -564,5 +564,39 @@ document.addEventListener('DOMContentLoaded', function() {
 <!-- Scripts -->
 <script src="{{ url_for('static', filename='plugins/jquery/jquery.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Live BMI Calculator -->
+<script>
+function calculateBMI() {
+    const weight = document.getElementById('weight').value;
+    const height = document.getElementById('height')?.value || "{{ user.height }}";
+    
+    if (weight && height && height > 0) {
+        const heightM = height / 100;
+        const bmi = (weight / (heightM * heightM)).toFixed(1);
+        document.getElementById('bmi').value = bmi;
+        
+        // Show BMI category
+        let category = '';
+        if (bmi < 18.5) category = 'Underweight';
+        else if (bmi < 25) category = 'Normal';
+        else if (bmi < 30) category = 'Overweight';
+        else category = 'Obese';
+        
+        // Create or update BMI indicator
+        let indicator = document.getElementById('bmi-indicator');
+        if (!indicator) {
+            indicator = document.createElement('small');
+            indicator.id = 'bmi-indicator';
+            document.getElementById('bmi').parentNode.appendChild(indicator);
+        }
+        indicator.innerHTML = ` (${category})`;
+        indicator.style.color = category === 'Normal' ? '#10b981' : '#f59e0b';
+    }
+}
+
+// Add event listeners
+document.getElementById('weight').addEventListener('input', calculateBMI);
+document.getElementById('height')?.addEventListener('input', calculateBMI);
+</script>
 </body>
 </html>

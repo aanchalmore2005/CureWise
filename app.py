@@ -7,7 +7,7 @@ from datetime import datetime
 import numpy as np
 
 # Import diabetes prediction module
-from utils.predict_diabetes import DiabetesPredictor, predict_diabetes
+from modules.predict_diabetes import DiabetesPredictor, predict_diabetes
 
 app = Flask(__name__)
 app.secret_key = 'curewise-secret-key-2025'
@@ -237,7 +237,6 @@ def profile():
 # ============================================
 # HEALTH REPORT ROUTES - WITH DIABETES INTEGRATION
 # ============================================
-
 @app.route('/health-report', methods=['GET', 'POST'])
 @login_required
 def health_report():
@@ -259,38 +258,27 @@ def health_report():
                 pass
         
         if request.method == 'POST':
-            # Get diabetes-specific fields
-            pregnancies = request.form.get('pregnancies', type=int)
-            glucose = request.form.get('glucose', type=float)
-            bp_systolic = request.form.get('bp_systolic', type=int)
-            bp_diastolic = request.form.get('bp_diastolic', type=int)
-            skin_thickness = request.form.get('skin_thickness', type=float)
-            insulin = request.form.get('insulin', type=float)
-            bmi = request.form.get('bmi', type=float)
-            dpf = request.form.get('dpf', type=float)
-            age_input = request.form.get('age', type=int)
-            
-            # Get other health report fields
-            cholesterol = request.form.get('cholesterol', type=float)
-            weight = request.form.get('weight', type=float)
+            # Get all form data with defaults
+            pregnancies = int(request.form.get('pregnancies', 0))
+            glucose = float(request.form.get('glucose', 100))
+            bp_systolic = int(request.form.get('bp_systolic', 120))
+            bp_diastolic = int(request.form.get('bp_diastolic', 80))
+            skin_thickness = float(request.form.get('skin_thickness', 20))
+            insulin = float(request.form.get('insulin', 80))
+            bmi = float(request.form.get('bmi', 25))
+            dpf = float(request.form.get('dpf', 0.5))
+            age_input = int(request.form.get('age', 30))
+            cholesterol = request.form.get('cholesterol')
+            if cholesterol:
+                cholesterol = float(cholesterol)
+            weight = float(request.form.get('weight', 70))
             symptoms = request.form.get('symptoms', '')
-            
-            # Validate required fields
-            if None in [pregnancies, glucose, bp_systolic, bp_diastolic, 
-                       skin_thickness, insulin, bmi, dpf, age_input, weight]:
-                flash('Please fill in all required fields', 'danger')
-                return render_template('report_form.html', user=user_data, age=age)
             
             # Make diabetes prediction
             diabetes_result = diabetes_predictor.predict(
                 pregnancies, glucose, bp_systolic, 
                 skin_thickness, insulin, bmi, dpf, age_input
             )
-            
-            # Check if prediction was successful
-            if diabetes_result.get('error'):
-                flash(diabetes_result['error'], 'danger')
-                return render_template('report_form.html', user=user_data, age=age)
             
             # Calculate BMI category
             bmi_category = "Normal"
@@ -301,10 +289,10 @@ def health_report():
             elif bmi < 18.5:
                 bmi_category = "Underweight"
             
-            # Calculate hypertension risk based on blood pressure
+            # Hypertension risk
             hypertension_risk = "Low"
             hypertension_confidence = 30
-            hypertension_reasons = []
+            hypertension_reasons = ["Blood pressure is within normal range"]
             
             if bp_systolic >= 140 or bp_diastolic >= 90:
                 hypertension_risk = "High"
@@ -314,12 +302,10 @@ def health_report():
                 hypertension_risk = "Medium"
                 hypertension_confidence = 60
                 hypertension_reasons = ["Blood pressure is elevated (130-139/80-89)"]
-            else:
-                hypertension_reasons = ["Blood pressure is within normal range"]
             
-            # Calculate heart disease risk (simplified)
+            # Heart disease risk
             heart_disease_risk = "Low"
-            heart_disease_confidence = 25
+            heart_disease_confidence = 30
             heart_disease_reasons = []
             
             risk_factors = 0
@@ -329,14 +315,12 @@ def health_report():
             if cholesterol and cholesterol > 240:
                 risk_factors += 1
                 heart_disease_reasons.append("High cholesterol (>240 mg/dL)")
-            elif cholesterol and cholesterol > 200:
-                heart_disease_reasons.append("Borderline cholesterol")
             if bp_systolic > 140:
                 risk_factors += 1
             if age_input > 50:
                 risk_factors += 1
                 heart_disease_reasons.append("Age over 50")
-            if diabetes_result['prediction'] == 1:
+            if diabetes_result.get('prediction') == 1:
                 risk_factors += 2
                 heart_disease_reasons.append("Diabetes increases heart disease risk")
             
@@ -348,10 +332,12 @@ def health_report():
                 heart_disease_confidence = 50
             else:
                 heart_disease_confidence = 30
+                if not heart_disease_reasons:
+                    heart_disease_reasons = ["No major risk factors detected"]
             
-            # Calculate overall health score (0-100)
-            overall_score = 75  # Base score
-            if diabetes_result['prediction'] == 1:
+            # Overall health score
+            overall_score = 75
+            if diabetes_result.get('prediction') == 1:
                 overall_score -= 20
             if hypertension_risk == "High":
                 overall_score -= 15
@@ -365,10 +351,6 @@ def health_report():
                 overall_score -= 10
             elif bmi > 25:
                 overall_score -= 5
-            if cholesterol and cholesterol > 240:
-                overall_score -= 10
-            elif cholesterol and cholesterol > 200:
-                overall_score -= 5
             
             overall_score = max(0, min(100, overall_score))
             
@@ -381,7 +363,7 @@ def health_report():
             else:
                 overall_status = "Needs Attention"
             
-            # Compile complete result
+            # Create complete result dictionary
             result = {
                 'bmi': bmi,
                 'bmi_category': bmi_category,
@@ -399,11 +381,11 @@ def health_report():
                     'age': age_input
                 },
                 'diabetes': {
-                    'prediction': diabetes_result['prediction'],
-                    'risk_level': diabetes_result['risk_level'],
+                    'prediction': diabetes_result.get('prediction', 0),
+                    'risk_level': diabetes_result.get('risk_level', 'Low'),
                     'confidence': float(diabetes_result.get('probability', 75)) if diabetes_result.get('probability') else 75,
-                    'message': diabetes_result['message'],
-                    'reasons': diabetes_result.get('recommendations', [])[:3],
+                    'message': diabetes_result.get('message', 'No message'),
+                    'reasons': diabetes_result.get('recommendations', [])[:3] if diabetes_result.get('recommendations') else [],
                     'recommendations': diabetes_result.get('recommendations', [
                         'Monitor blood sugar levels regularly',
                         'Maintain a healthy diet low in sugar',
@@ -434,52 +416,31 @@ def health_report():
                 ]
             }
             
-            # Add diabetes-specific recommendation based on risk level
-            if diabetes_result['risk_level'] == 'High':
+            # Add diabetes-specific recommendation
+            if diabetes_result.get('risk_level') == 'High':
                 result['recommendations'].insert(0, '⚠️ URGENT: Consult a doctor immediately for diabetes management')
                 result['recommendations'].insert(1, 'Monitor blood glucose levels daily')
             
-            # Save prediction to Firestore
+            # Save to Firestore
             try:
                 prediction_ref = db.collection('predictions').document()
                 prediction_ref.set({
                     'user_id': session['user_id'],
                     'type': 'complete_health_report',
                     'date': firestore.SERVER_TIMESTAMP,
-                    'diabetes_prediction': diabetes_result['prediction'],
-                    'diabetes_risk': diabetes_result['risk_level'],
-                    'input_data': {
-                        'pregnancies': pregnancies,
-                        'glucose': glucose,
-                        'bp_systolic': bp_systolic,
-                        'bp_diastolic': bp_diastolic,
-                        'skin_thickness': skin_thickness,
-                        'insulin': insulin,
-                        'bmi': bmi,
-                        'dpf': dpf,
-                        'age': age_input,
-                        'cholesterol': cholesterol,
-                        'weight': weight,
-                        'symptoms': symptoms
-                    },
-                    'result_summary': {
-                        'diabetes_risk': diabetes_result['risk_level'],
-                        'hypertension_risk': hypertension_risk,
-                        'heart_disease_risk': heart_disease_risk,
-                        'overall_score': overall_score,
-                        'overall_status': overall_status
-                    },
                     'result': result
                 })
-                print(f"✅ Prediction saved for user {session['user_id']}")
+                print(f"✅ Prediction saved")
             except Exception as e:
-                print(f"❌ Error saving prediction: {str(e)}")
+                print(f"❌ Error saving: {str(e)}")
             
+            # IMPORTANT: Return the results page
             return render_template('report_result.html', 
                                  user=user_data, 
                                  result=result,
                                  request=request)
         
+        # GET request - show the form
         return render_template('report_form.html', user=user_data, age=age)
     
     except Exception as e:
@@ -716,13 +677,13 @@ def contact():
 # ERROR HANDLERS
 # ============================================
 
-@app.errorhandler(404)
-def page_not_found(e):
-    return render_template('404.html'), 404
+# @app.errorhandler(404)
+# def page_not_found(e):
+#     return render_template('404.html'), 404
 
-@app.errorhandler(500)
-def internal_server_error(e):
-    return render_template('500.html'), 500
+# @app.errorhandler(500)
+# def internal_server_error(e):
+#     return render_template('500.html'), 500
 
 if __name__ == '__main__':
     # Check if model is loaded on startup
