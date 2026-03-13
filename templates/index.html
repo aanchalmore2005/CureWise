@@ -117,7 +117,7 @@
           <h3>Lung X-Ray Analysis</h3>
           <p>Chest X-ray Pneumonia & TB detection with heatmap.</p>
           {% if session.user_id %}
-            <a href="#" class="feature-link">Upload X-Ray <i class="icofont-simple-right"></i></a>
+            <a href="{{ url_for('lung_analysis') }}" class="feature-link">Upload X-Ray <i class="icofont-simple-right"></i></a>
           {% else %}
             <a href="{{ url_for('login') }}" class="feature-link">Login to Upload <i class="icofont-simple-right"></i></a>
           {% endif %}

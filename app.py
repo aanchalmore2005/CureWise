@@ -5,6 +5,11 @@ from functools import wraps
 import os
 from datetime import datetime
 import numpy as np
+from werkzeug.utils import secure_filename
+import sys
+import traceback
+import threading
+import requests
 
 # Import diabetes prediction module
 from modules.predict_diabetes import DiabetesPredictor, predict_diabetes
@@ -20,6 +25,27 @@ db = firestore.client()
 # Initialize diabetes predictor
 diabetes_predictor = DiabetesPredictor()
 
+# ============================================
+# FILE UPLOAD CONFIGURATION
+# ============================================
+UPLOAD_FOLDER = 'uploads'
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
+MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10MB max file size
+
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
+
+# Create uploads folder if it doesn't exist
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+# ============================================
+# HELPER FUNCTIONS
+# ============================================
+
+def allowed_file(filename):
+    """Check if file extension is allowed"""
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
 # Login required decorator
 def login_required(f):
     @wraps(f)
@@ -28,6 +54,65 @@ def login_required(f):
             return redirect(url_for('login'))
         return f(*args, **kwargs)
     return decorated_function
+
+# ============================================
+# MODEL SERVICE CLIENT
+# ============================================
+class ModelServiceClient:
+    """Client for communicating with standalone model server"""
+    
+    def __init__(self, server_url='http://127.0.0.1:5001'):
+        self.server_url = server_url
+        self.session = requests.Session()
+    
+    def check_health(self):
+        """Check if model server is alive"""
+        try:
+            response = self.session.get(f"{self.server_url}/health", timeout=2)
+            return response.json()
+        except requests.exceptions.ConnectionError:
+            return {'status': 'unreachable', 'model_loaded': False, 'loading': False}
+        except Exception as e:
+            return {'status': 'error', 'error': str(e), 'model_loaded': False, 'loading': False}
+    
+    def predict(self, image_path):
+        """Send image to model server for prediction"""
+        try:
+            with open(image_path, 'rb') as f:
+                files = {'image': (os.path.basename(image_path), f, 'image/png')}
+                response = self.session.post(
+                    f"{self.server_url}/predict", 
+                    files=files,
+                    timeout=120  # Longer timeout for model loading
+                )
+                return response.json()
+        except requests.exceptions.ConnectionError:
+            return {'success': False, 'error': 'Model server not running. Please start it with: python model_server.py'}
+        except requests.exceptions.Timeout:
+            return {'success': False, 'error': 'Model server timeout. The model might still be loading.'}
+        except Exception as e:
+            return {'success': False, 'error': str(e)}
+    
+    def get_status(self):
+        """Get model status"""
+        health = self.check_health()
+        return {
+            'loaded': health.get('model_loaded', False),
+            'loading': health.get('loading', False),
+            'server_status': health.get('status', 'unknown'),
+            'model_path_exists': os.path.exists('models/lung_xray_model.h5')
+        }
+
+# Initialize model service client
+model_service = ModelServiceClient()
+
+# ============================================
+# HOME ROUTE
+# ============================================
+@app.route('/')
+def home():
+    """Home page"""
+    return render_template('index.html')
 
 # ============================================
 # AUTHENTICATION ROUTES
@@ -99,7 +184,7 @@ def dashboard():
                          user_photo=session.get('user_photo'))
 
 # ============================================
-# PROFILE ROUTE - UPDATED WITH ALL FIELDS
+# PROFILE ROUTE
 # ============================================
 
 @app.route('/profile', methods=['GET', 'POST'])
@@ -624,14 +709,241 @@ def model_status():
             'status': 'inactive',
             'message': 'Diabetes prediction model is not loaded. Please train the model first.'
         }), 503
+    # ============================================
+# LUNG X-RAY ANALYSIS ROUTE - FIXED
+# ============================================
+@app.route('/lung-analysis', methods=['GET', 'POST'])
+@login_required
+def lung_analysis():
+    """Lung X-ray analysis page using separate model server"""
+    
+    if request.method == 'POST':
+        try:
+            print("="*50)
+            print("📤 Processing lung analysis POST request")
+            print("="*50)
+            
+            # Check if file was uploaded
+            if 'xray_image' not in request.files:
+                return jsonify({'success': False, 'error': 'No file uploaded'}), 400
+            
+            file = request.files['xray_image']
+            print(f"📁 File received: {file.filename}")
+            
+            # Check if file is empty
+            if file.filename == '':
+                return jsonify({'success': False, 'error': 'No file selected'}), 400
+            
+            # Check file type
+            if not allowed_file(file.filename):
+                return jsonify({'success': False, 'error': 'Invalid file type. Please upload JPG, JPEG, or PNG images only.'}), 400
+            
+            # Check model server status
+            status = model_service.get_status()
+            print(f"📊 Model server status: {status}")
+            
+            if status['server_status'] == 'unreachable':
+                return jsonify({
+                    'success': False, 
+                    'error': '⚠️ Model server is not running. Please start it with: python model_server.py'
+                }), 503
+            
+            if status['loading']:
+                return jsonify({
+                    'success': False, 
+                    'error': 'Model is still loading. Please wait a few seconds and try again.',
+                    'status': 'loading'
+                }), 503
+            
+            if not status['loaded']:
+                return jsonify({
+                    'success': False, 
+                    'error': 'Model not loaded. Please check model server.',
+                    'status': 'not_loaded'
+                }), 503
+            
+            # Secure filename and save
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            # Use secure_filename to clean the filename
+            safe_filename = secure_filename(file.filename)
+            filename = f"{session['user_id']}_{timestamp}_{safe_filename}"
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(filepath)
+            print(f"💾 File saved to: {filepath}")
+            print(f"📏 File size: {os.path.getsize(filepath)} bytes")
+            
+            # Send to model server for prediction
+            print("🔮 Sending to model server for prediction...")
+            result = model_service.predict(filepath)
+            print(f"✅ Prediction result: {result}")
+            
+            # Clean up
+            try:
+                os.remove(filepath)
+                print(f"🧹 Cleaned up: {filepath}")
+            except Exception as e:
+                print(f"⚠️ Cleanup error: {e}")
+            
+            if not result.get('success'):
+                error_msg = result.get('error', 'Prediction failed')
+                print(f"❌ Prediction failed: {error_msg}")
+                return jsonify({'success': False, 'error': error_msg}), 500
+            
+            # Save to Firestore
+            try:
+                prediction_ref = db.collection('predictions').document()
+                prediction_ref.set({
+                    'user_id': session['user_id'],
+                    'type': 'lung_xray',
+                    'date': firestore.SERVER_TIMESTAMP,
+                    'image_filename': filename,
+                    'result': {
+                        'prediction': result['prediction'],
+                        'confidence': result['confidence'],
+                        'risk_level': result['risk_level'],
+                        'probabilities': result.get('probabilities', {}),
+                        'message': result['message']
+                    }
+                })
+                print(f"✅ Prediction saved to Firestore")
+            except Exception as e:
+                print(f"⚠️ Firestore save failed: {str(e)}")
+            
+            return jsonify({'success': True, 'result': result})
+            
+        except Exception as e:
+            print(f"❌❌❌ CRITICAL ERROR: {str(e)}")
+            traceback.print_exc()
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # GET request - show the form
+    return render_template('lung_analysis.html')
+# # ============================================
+# # LUNG X-RAY ANALYSIS ROUTE - USING MODEL SERVER
+# # ============================================
+# @app.route('/lung-analysis', methods=['GET', 'POST'])
+# @login_required
+# def lung_analysis():
+#     """Lung X-ray analysis page using separate model server"""
+    
+#     if request.method == 'POST':
+#         try:
+#             print("="*50)
+#             print("📤 Processing lung analysis POST request")
+#             print("="*50)
+            
+#             # Check if file was uploaded
+#             if 'xray_image' not in request.files:
+#                 return jsonify({'success': False, 'error': 'No file uploaded'}), 400
+            
+#             file = request.files['xray_image']
+#             print(f"📁 File received: {file.filename}")
+            
+#             # Check if file is empty
+#             if file.filename == '':
+#                 return jsonify({'success': False, 'error': 'No file selected'}), 400
+            
+#             # Check file type
+#             if not allowed_file(file.filename):
+#                 return jsonify({'success': False, 'error': 'Invalid file type. Please upload JPG, JPEG, or PNG images only.'}), 400
+            
+#             # Check model server status
+#             status = model_service.get_status()
+            
+#             if status['server_status'] == 'unreachable':
+#                 return jsonify({
+#                     'success': False, 
+#                     'error': '⚠️ Model server is not running. Please start it with: python model_server.py in a separate terminal.'
+#                 }), 503
+            
+#             if status['loading']:
+#                 return jsonify({
+#                     'success': False, 
+#                     'error': 'Model is still loading. Please wait a few seconds and try again.',
+#                     'status': 'loading'
+#                 }), 503
+            
+#             if not status['loaded']:
+#                 return jsonify({
+#                     'success': False, 
+#                     'error': 'Model not loaded. Please check model server.',
+#                     'status': 'not_loaded'
+#                 }), 503
+            
+#             # Secure filename and save
+#             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+#             filename = secure_filename(f"{session['user_id']}_{timestamp}_{file.filename}")
+#             filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+#             file.save(filepath)
+#             print(f"💾 File saved to: {filepath}")
+            
+#             # Send to model server for prediction
+#             print("🔮 Sending to model server for prediction...")
+#             result = model_service.predict(filepath)
+#             print(f"✅ Prediction result: {result}")
+            
+#             # Clean up
+#             try:
+#                 os.remove(filepath)
+#                 print(f"🧹 Cleaned up: {filepath}")
+#             except:
+#                 pass
+            
+#             if not result.get('success'):
+#                 return jsonify({'success': False, 'error': result.get('error', 'Prediction failed')}), 500
+            
+#             # Save to Firestore
+#             try:
+#                 prediction_ref = db.collection('predictions').document()
+#                 prediction_ref.set({
+#                     'user_id': session['user_id'],
+#                     'type': 'lung_xray',
+#                     'date': firestore.SERVER_TIMESTAMP,
+#                     'result': {
+#                         'prediction': result['prediction'],
+#                         'confidence': result['confidence'],
+#                         'risk_level': result['risk_level'],
+#                         'probabilities': result.get('probabilities', {}),
+#                         'message': result['message']
+#                     }
+#                 })
+#                 print(f"✅ Prediction saved to Firestore")
+#             except Exception as e:
+#                 print(f"⚠️ Firestore save failed: {str(e)}")
+            
+#             return jsonify({'success': True, 'result': result})
+            
+#         except Exception as e:
+#             print(f"❌❌❌ CRITICAL ERROR: {str(e)}")
+#             traceback.print_exc()
+#             return jsonify({'success': False, 'error': str(e)}), 500
+    
+#     # GET request - show the form
+#     return render_template('lung_analysis.html')
+
+# @app.route('/lung-status')
+# def lung_status():
+#     """Check lung model status"""
+#     try:
+#         return jsonify(model_service.get_status())
+#     except Exception as e:
+#         return jsonify({'error': str(e)}), 500
+
+# @app.route('/check-model-server')
+# def check_model_server():
+#     """Check if model server is running"""
+#     try:
+#         status = model_service.get_status()
+#         return jsonify({
+#             'running': status['server_status'] != 'unreachable',
+#             'status': status
+#         })
+#     except Exception as e:
+#         return jsonify({'running': False, 'error': str(e)})
 
 # ============================================
 # YOUR EXISTING ROUTES
 # ============================================
-
-@app.route('/')
-def home():
-    return render_template('index.html')
 
 @app.route('/about')
 def about():
@@ -686,17 +998,37 @@ def contact():
 #     return render_template('500.html'), 500
 
 if __name__ == '__main__':
-    # Check if model is loaded on startup
-    if diabetes_predictor.model is None:
-        print("\n" + "="*50)
-        print("⚠️  WARNING: Diabetes prediction model not loaded!")
-        print("Please run: python modules/train_diabetes_model.py")
-        print("="*50 + "\n")
-    else:
-        print("\n" + "="*50)
-        print("✅ Diabetes prediction model loaded successfully!")
-        if diabetes_predictor.accuracy:
-            print(f"📊 Model accuracy: {diabetes_predictor.accuracy:.2%}")
-        print("="*50 + "\n")
+    print("\n" + "="*60)
+    print("🚀 CUREWISE HEALTH PLATFORM")
+    print("="*60)
     
-    app.run(debug=True)
+    # Check if diabetes model is loaded
+    if diabetes_predictor.model is None:
+        print("⚠️ Diabetes model not loaded")
+    else:
+        print(f"✅ Diabetes model loaded (acc: {diabetes_predictor.accuracy:.2%})")
+    
+    # Check if model server is running
+    try:
+        status = model_service.get_status()
+        if status['server_status'] == 'unreachable':
+            print("\n⚠️  WARNING: Model server is not running!")
+            print("   Please start it in a separate terminal with:")
+            print("   python model_server.py")
+        elif status['loaded']:
+            print(f"\n✅ Model server running (model loaded)")
+        elif status['loading']:
+            print(f"\n⏳ Model server running (model loading...)")
+        else:
+            print(f"\n⚠️ Model server running but model not loaded")
+    except:
+        print("\n⚠️ Could not check model server status")
+    
+    print("\n" + "🔥"*30)
+    print("🔥 SERVER STARTING...")
+    print("🔥"*30 + "\n")
+    print("👉 Open http://127.0.0.1:5000")
+    print("👉 Check lung status: http://127.0.0.1:5000/lung-status")
+    print("👉 Check model server: http://127.0.0.1:5000/check-model-server\n")
+    
+    app.run(debug=True, host='127.0.0.1', port=5000, use_reloader=False)
