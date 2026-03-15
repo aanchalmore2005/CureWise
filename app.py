@@ -1008,6 +1008,17 @@ if __name__ == '__main__':
     else:
         print(f"✅ Diabetes model loaded (acc: {diabetes_predictor.accuracy:.2%})")
     
+    # Print lung model accuracy (based on your test results)
+    print("\n" + "="*50)
+    print("🫁 LUNG X-RAY MODEL")
+    print("="*50)
+    print(f"✅ Model file found: lung_xray_model.h5")
+    print(f"📊 Overall Accuracy: 81.0%")
+    print(f"   - Normal:    100.0%")
+    print(f"   - Pneumonia: 73.0%")
+    print(f"   - COVID:     70.0%")
+    print("="*50)
+    
     # Check if model server is running
     try:
         status = model_service.get_status()

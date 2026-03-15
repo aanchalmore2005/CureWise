@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CureWise - Prediction History</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='plugins/bootstrap/css/bootstrap.min.css') }}">
+    <!-- Icon Fonts -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='plugins/icofont/icofont.min.css') }}">
+    <style>
+        .history-container {
+            max-width: 1300px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        
+        .history-header {
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .history-header h1 {
+            color: white;
+            margin-bottom: 10px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+        
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(19, 197, 221, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+        }
+        
+        .stat-icon i {
+            font-size: 24px;
+            color: #13c5dd;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #0F172A;
+        }
+        
+        .stat-label {
+            color: #64748b;
+            font-size: 14px;
+        }
+        
+        .filter-section {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .filter-select {
+            padding: 10px 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            min-width: 150px;
+        }
+        
+        .search-box {
+            flex: 1;
+            position: relative;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 10px 15px 10px 40px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+        }
+        
+        .history-table {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+        }
+        
+        .table-header {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr 1fr 0.8fr;
+            background: #f8fafc;
+            padding: 15px 20px;
+            font-weight: 600;
+            color: #0F172A;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .table-row {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr 1fr 0.8fr;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e2e8f0;
+            align-items: center;
+            transition: background 0.3s ease;
+        }
+        
+        .table-row:hover {
+            background: #f8fafc;
+        }
+        
+        .risk-badge {
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        .risk-badge.high {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+        
+        .risk-badge.medium {
+            background: #fef3c7;
+            color: #d97706;
+        }
+        
+        .risk-badge.low {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+        
+        .view-btn {
+            padding: 6px 12px;
+            background: transparent;
+            border: 1px solid #13c5dd;
+            color: #13c5dd;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .view-btn:hover {
+            background: #13c5dd;
+            color: white;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        
+        .empty-state i {
+            font-size: 60px;
+            color: #13c5dd;
+            opacity: 0.3;
+            margin-bottom: 20px;
+        }
+        
+        .empty-state h3 {
+            color: #0F172A;
+            margin-bottom: 10px;
+        }
+        
+        .empty-state p {
+            color: #64748b;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 992px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .table-header {
+                display: none;
+            }
+            
+            .table-row {
+                grid-template-columns: 1fr;
+                gap: 10px;
+                padding: 20px;
+                border-bottom: 2px solid #e2e8f0;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .filter-section {
+                flex-direction: column;
+            }
+            
+            .filter-select,
+            .search-box {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Modern Header -->
+<header class="modern-header">
+    <div class="top-bar" style="background: #13c5dd;">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="contact-info">
+                        <span><i class="icofont-envelope"></i> support@curewise.com</span>
+                        <span class="ms-3"><i class="icofont-ui-clock"></i> 24/7 AI Health Platform</span>
+                    </div>
+                </div>
+                <div class="col-md-6 text-end">
+                    <div class="emergency">
+                        <i class="icofont-phone-circle"></i>
+                        <span class="fw-bold">Emergency: +1-800-CUREWISE</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('home') }}">
+                <span class="brand-text">CURE<span class="text-accent">WISE</span></span>
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+                <span class="icofont-navigation-menu"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="{{ url_for('history') }}">History</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
+                    
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                            <i class="icofont-user"></i> {{ session.user_name or 'User' }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('history') }}">My History</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<!-- History Content -->
+<div class="history-container">
+    <div class="history-header">
+        <h1><i class="icofont-history"></i> Your Prediction History</h1>
+        <p>Track all your past health assessments and results</p>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="icofont-chart-line"></i>
+            </div>
+            <div class="stat-value">{{ predictions|length }}</div>
+            <div class="stat-label">Total Predictions</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="icofont-blood-drop"></i>
+            </div>
+            {% set diabetes_high = predictions|selectattr('result.diabetes.risk_level', 'equalto', 'High')|list|length %}
+            <div class="stat-value">{{ diabetes_high }}</div>
+            <div class="stat-label">High Diabetes Risk</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="icofont-heart-beat-alt"></i>
+            </div>
+            {% set bp_high = predictions|selectattr('result.hypertension.risk_level', 'equalto', 'High')|list|length %}
+            <div class="stat-value">{{ bp_high }}</div>
+            <div class="stat-label">High BP Risk</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="icofont-calendar"></i>
+            </div>
+            {% set latest = predictions[0] if predictions else None %}
+            <div class="stat-value">{{ latest.date_formatted.split(' ')[0] if latest else 'N/A' }}</div>
+            <div class="stat-label">Last Check</div>
+        </div>
+    </div>
+    
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <select class="filter-select" id="riskFilter">
+            <option value="all">All Risks</option>
+            <option value="high">High Risk</option>
+            <option value="medium">Medium Risk</option>
+            <option value="low">Low Risk</option>
+        </select>
+        
+        <div class="search-box">
+            <i class="icofont-search"></i>
+            <input type="text" id="searchInput" placeholder="Search by date...">
+        </div>
+    </div>
+    
+    <!-- History Table -->
+    <div class="history-table">
+        <div class="table-header">
+            <div>Date & Time</div>
+            <div>Diabetes</div>
+            <div>Hypertension</div>
+            <div>Heart Disease</div>
+            <div>Overall Score</div>
+            <div>Status</div>
+            <div>Action</div>
+        </div>
+        
+        {% if predictions %}
+            {% for pred in predictions %}
+            <div class="table-row" data-risk="{{ pred.result.diabetes.risk_level|lower }}">
+                <div>
+                    <strong>{{ pred.date_formatted.split(' ')[0] }}</strong>
+                    <br>
+                    <small>{{ pred.date_formatted.split(' ')[1] if pred.date_formatted.split(' ')|length > 1 else '' }}</small>
+                </div>
+                
+                <div>
+                    <span class="risk-badge {{ pred.result.diabetes.risk_level|lower }}">
+                        {{ pred.result.diabetes.risk_level }}
+                    </span>
+                    <small style="display: block; font-size: 10px; margin-top: 2px;">
+                        {{ "%.1f"|format(pred.result.diabetes.confidence * 100) }}% conf
+                    </small>
+                </div>
+                
+                <div>
+                    <span class="risk-badge {{ pred.result.hypertension.risk_level|lower }}">
+                        {{ pred.result.hypertension.risk_level }}
+                    </span>
+                    <small style="display: block; font-size: 10px; margin-top: 2px;">
+                        {{ pred.result.hypertension.confidence }}% conf
+                    </small>
+                </div>
+                
+                <div>
+                    <span class="risk-badge {{ pred.result.heart_disease.risk_level|lower }}">
+                        {{ pred.result.heart_disease.risk_level }}
+                    </span>
+                    <small style="display: block; font-size: 10px; margin-top: 2px;">
+                        {{ pred.result.heart_disease.confidence }}% conf
+                    </small>
+                </div>
+                
+                <div>
+                    <span class="risk-badge" style="background: #e6fffa; color: #13c5dd; border: 1px solid #13c5dd;">
+                        {{ pred.result.overall_score }}/100
+                    </span>
+                </div>
+                
+                <div>
+                    <span style="color: {% if pred.result.overall_status == 'Excellent' %}#10b981{% elif pred.result.overall_status == 'Good' %}#f59e0b{% else %}#dc2626{% endif %}; font-weight: 600;">
+                        {{ pred.result.overall_status }}
+                    </span>
+                </div>
+                
+                <div>
+                    <button class="view-btn" onclick="viewPrediction('{{ pred.id }}', {{ pred|tojson }})">
+                        <i class="icofont-eye-alt"></i> View
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <i class="icofont-history"></i>
+                <h3>No Predictions Yet</h3>
+                <p>Start by analyzing your first health report to see your history here.</p>
+                <a href="{{ url_for('health_report') }}" class="btn-primary" style="text-decoration: none; display: inline-block;">
+                    <i class="icofont-heart-beat-alt"></i> Analyze Now
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modern Footer -->
+<footer class="modern-footer">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="footer-widget">
+                    <h3 class="footer-brand">CURE<span class="text-accent">WISE</span></h3>
+                    <p>AI-powered disease prediction system for early detection and better health outcomes.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="icofont-facebook"></i></a>
+                        <a href="#"><i class="icofont-twitter"></i></a>
+                        <a href="#"><i class="icofont-linkedin"></i></a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-2 col-md-6">
+                <div class="footer-widget">
+                    <h4>Predict</h4>
+                    <ul>
+                        <li><a href="#">Lung X-Ray</a></li>
+                        <li><a href="{{ url_for('health_report') }}">Health Report</a></li>
+                        <li><a href="{{ url_for('history') }}">My History</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="col-lg-2 col-md-6">
+                <div class="footer-widget">
+                    <h4>Support</h4>
+                    <ul>
+                        <li><a href="#">Terms & Conditions</a></li>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">FAQs</a></li>
+                        <li><a href="{{ url_for('contact') }}">Contact Us</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="footer-widget">
+                    <h4>Get in Touch</h4>
+                    <ul class="contact-info">
+                        <li><i class="icofont-envelope"></i> support@curewise.com</li>
+                        <li><i class="icofont-phone"></i> +1-800-CUREWISE</li>
+                        <li><i class="icofont-ui-clock"></i> 24/7 Support Available</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer-bottom">
+            <div class="row">
+                <div class="col-lg-12 text-center">
+                    <p class="copyright">&copy; 2025 CureWise. All rights reserved.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- Scripts -->
+<script src="{{ url_for('static', filename='plugins/jquery/jquery.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Filter functionality
+    document.getElementById('riskFilter').addEventListener('change', filterTable);
+    document.getElementById('searchInput').addEventListener('keyup', filterTable);
+    
+    function filterTable() {
+        const riskFilter = document.getElementById('riskFilter').value;
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        
+        const rows = document.querySelectorAll('.table-row');
+        
+        rows.forEach(row => {
+            const risk = row.dataset.risk;
+            const date = row.querySelector('div:first-child').textContent.toLowerCase();
+            
+            let show = true;
+            
+            if (riskFilter !== 'all' && risk !== riskFilter) show = false;
+            if (searchTerm && !date.includes(searchTerm)) show = false;
+            
+            row.style.display = show ? 'grid' : 'none';
+        });
+    }
+    
+    // View prediction function
+    function viewPrediction(predictionId, predictionData) {
+        // You can store in session and redirect to detail page
+        console.log('Viewing prediction:', predictionId, predictionData);
+        alert('Viewing prediction from: ' + predictionData.date_formatted);
+        
+        // Later you can redirect to a detail page
+        // window.location.href = '/prediction/' + predictionId;
+    }
+</script>
+
+</body>
+</html>
