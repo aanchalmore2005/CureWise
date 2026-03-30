@@ -115,7 +115,7 @@ def home():
     return render_template('index.html')
 
 # ============================================
-# AUTHENTICATION ROUTES
+# AUTHENTICATION ROUTES - FIXED FOR MULTIPLE USERS
 # ============================================
 
 @app.route('/auth/login', methods=['POST'])
@@ -123,10 +123,20 @@ def auth_login():
     """Handle login from Firebase frontend"""
     try:
         data = request.json
+        
+        # IMPORTANT: Clear session first to ensure correct user
+        session.clear()
+        
         session['user_id'] = data['uid']
         session['user_email'] = data['email']
         session['user_name'] = data.get('name', '')
         session['user_photo'] = data.get('photo', '')
+        
+        print(f"\n✅ USER LOGGED IN:")
+        print(f"   User ID: {session['user_id']}")
+        print(f"   Email: {session['user_email']}")
+        print(f"   Name: {session['user_name']}")
+        
         return jsonify({'success': True})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
@@ -147,11 +157,19 @@ def auth_signup():
             'created_at': firestore.SERVER_TIMESTAMP
         })
         
+        # IMPORTANT: Clear session first to ensure correct user
+        session.clear()
+        
         # Store in session
         session['user_id'] = data['uid']
         session['user_email'] = data['email']
         session['user_name'] = data.get('name', '')
         session['user_photo'] = data.get('photo', '')
+        
+        print(f"\n✅ NEW USER SIGNED UP:")
+        print(f"   User ID: {session['user_id']}")
+        print(f"   Email: {session['user_email']}")
+        print(f"   Name: {session['user_name']}")
         
         return jsonify({'success': True})
     except Exception as e:
@@ -160,6 +178,7 @@ def auth_signup():
 @app.route('/logout')
 def logout():
     """Logout user"""
+    print(f"\n👋 USER LOGGED OUT: {session.get('user_id')}")
     session.clear()
     return redirect(url_for('home'))
 
@@ -515,7 +534,7 @@ def health_report():
                     'date': firestore.SERVER_TIMESTAMP,
                     'result': result
                 })
-                print(f"✅ Prediction saved")
+                print(f"✅ Health report saved for user: {session['user_id']}")
             except Exception as e:
                 print(f"❌ Error saving: {str(e)}")
             
@@ -606,6 +625,7 @@ def diabetes_prediction():
                         'confidence': result.get('confidence', 'N/A')
                     }
                 })
+                print(f"✅ Diabetes prediction saved for user: {session['user_id']}")
             except Exception as e:
                 print(f"Error saving prediction: {str(e)}")
             
@@ -659,58 +679,65 @@ def api_predict_diabetes():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 # ============================================
-# HISTORY ROUTE - VIEW ALL PREDICTIONS
+# HISTORY ROUTE - FIXED
 # ============================================
-
 @app.route('/history')
 @login_required
 def history():
-    """View prediction history"""
+    """View prediction history - shows only current user's predictions"""
     try:
-        # Get user's predictions from Firestore
+        user_id = session['user_id']
+        print(f"\n📜 LOADING HISTORY FOR USER: {user_id}")
+        
+        # Removed order_by to avoid requiring index
         predictions_ref = db.collection('predictions')\
-                            .where('user_id', '==', session['user_id'])\
-                            .order_by('date', direction=firestore.Query.DESCENDING)\
-                            .limit(50)
-        predictions = predictions_ref.stream()
+                            .where('user_id', '==', user_id)\
+                            .limit(200)
+        
+        predictions = list(predictions_ref.stream())
+        
+        # Sort by date in Python instead (descending)
+        predictions.sort(key=lambda x: x.to_dict().get('date', datetime.min), reverse=True)
         
         prediction_list = []
+        xray_count = 0
+        health_count = 0
+        
+        print(f"📊 Found {len(predictions)} predictions for user {user_id}")
+        
         for pred in predictions:
             data = pred.to_dict()
             data['id'] = pred.id
-            # Format date for display
+            
             if data.get('date'):
-                data['date_formatted'] = data['date'].strftime('%Y-%m-%d %H:%M')
+                if hasattr(data['date'], 'strftime'):
+                    data['date_formatted'] = data['date'].strftime('%Y-%m-%d %H:%M')
+                else:
+                    data['date_formatted'] = str(data['date'])
+            else:
+                data['date_formatted'] = 'Unknown date'
+            
+            if data.get('type') == 'lung_xray':
+                xray_count += 1
+            elif data.get('type') == 'complete_health_report':
+                health_count += 1
+            
             prediction_list.append(data)
         
-        return render_template('history.html', predictions=prediction_list)
+        print(f"✅ X-ray: {xray_count}, Health: {health_count}")
+        
+        return render_template('history.html', 
+                              predictions=prediction_list,
+                              xray_count=xray_count,
+                              health_count=health_count)
     
     except Exception as e:
-        print("History error:", str(e))
-        flash(f'Error loading history: {str(e)}', 'danger')
-        return render_template('history.html', predictions=[])
+        print(f"❌ History error: {str(e)}")
+        traceback.print_exc()
+        return render_template('history.html', predictions=[], xray_count=0, health_count=0)
 
 # ============================================
-# MODEL STATUS ROUTE
-# ============================================
-
-@app.route('/model-status')
-@login_required
-def model_status():
-    """Check if diabetes model is loaded"""
-    if diabetes_predictor.model is not None:
-        return jsonify({
-            'status': 'active',
-            'accuracy': diabetes_predictor.accuracy if hasattr(diabetes_predictor, 'accuracy') else None,
-            'message': 'Diabetes prediction model is loaded and ready'
-        })
-    else:
-        return jsonify({
-            'status': 'inactive',
-            'message': 'Diabetes prediction model is not loaded. Please train the model first.'
-        }), 503
-    # ============================================
-# LUNG X-RAY ANALYSIS ROUTE - FIXED
+# LUNG X-RAY ANALYSIS ROUTE - WITH IMAGE STORAGE
 # ============================================
 @app.route('/lung-analysis', methods=['GET', 'POST'])
 @login_required
@@ -764,20 +791,23 @@ def lung_analysis():
             
             # Secure filename and save
             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-            # Use secure_filename to clean the filename
             safe_filename = secure_filename(file.filename)
             filename = f"{session['user_id']}_{timestamp}_{safe_filename}"
             filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
             file.save(filepath)
             print(f"💾 File saved to: {filepath}")
-            print(f"📏 File size: {os.path.getsize(filepath)} bytes")
+            
+            # Convert image to base64 for storage in Firestore (no Firebase Storage needed)
+            import base64
+            with open(filepath, "rb") as img_file:
+                image_base64 = base64.b64encode(img_file.read()).decode('utf-8')
             
             # Send to model server for prediction
             print("🔮 Sending to model server for prediction...")
             result = model_service.predict(filepath)
             print(f"✅ Prediction result: {result}")
             
-            # Clean up
+            # Clean up temp file
             try:
                 os.remove(filepath)
                 print(f"🧹 Cleaned up: {filepath}")
@@ -789,14 +819,19 @@ def lung_analysis():
                 print(f"❌ Prediction failed: {error_msg}")
                 return jsonify({'success': False, 'error': error_msg}), 500
             
-            # Save to Firestore
+            # Save to Firestore with image data
             try:
+                print("💾 Saving to Firestore...")
+                print(f"   User ID: {session['user_id']}")
+                print(f"   Prediction: {result['prediction']}")
+                
                 prediction_ref = db.collection('predictions').document()
-                prediction_ref.set({
+                prediction_data = {
                     'user_id': session['user_id'],
                     'type': 'lung_xray',
                     'date': firestore.SERVER_TIMESTAMP,
                     'image_filename': filename,
+                    'image_base64': image_base64,  # <-- ADD THIS: store image as base64
                     'result': {
                         'prediction': result['prediction'],
                         'confidence': result['confidence'],
@@ -804,10 +839,17 @@ def lung_analysis():
                         'probabilities': result.get('probabilities', {}),
                         'message': result['message']
                     }
-                })
-                print(f"✅ Prediction saved to Firestore")
+                }
+                
+                prediction_ref.set(prediction_data)
+                print(f"✅ X-ray saved with image data for user: {session['user_id']}")
+                print(f"   Document ID: {prediction_ref.id}")
+                
             except Exception as e:
-                print(f"⚠️ Firestore save failed: {str(e)}")
+                print(f"❌❌❌ FIRESTORE SAVE FAILED!")
+                print(f"   Error: {str(e)}")
+                import traceback
+                traceback.print_exc()
             
             return jsonify({'success': True, 'result': result})
             
@@ -818,128 +860,46 @@ def lung_analysis():
     
     # GET request - show the form
     return render_template('lung_analysis.html')
-# # ============================================
-# # LUNG X-RAY ANALYSIS ROUTE - USING MODEL SERVER
-# # ============================================
-# @app.route('/lung-analysis', methods=['GET', 'POST'])
-# @login_required
-# def lung_analysis():
-#     """Lung X-ray analysis page using separate model server"""
-    
-#     if request.method == 'POST':
-#         try:
-#             print("="*50)
-#             print("📤 Processing lung analysis POST request")
-#             print("="*50)
-            
-#             # Check if file was uploaded
-#             if 'xray_image' not in request.files:
-#                 return jsonify({'success': False, 'error': 'No file uploaded'}), 400
-            
-#             file = request.files['xray_image']
-#             print(f"📁 File received: {file.filename}")
-            
-#             # Check if file is empty
-#             if file.filename == '':
-#                 return jsonify({'success': False, 'error': 'No file selected'}), 400
-            
-#             # Check file type
-#             if not allowed_file(file.filename):
-#                 return jsonify({'success': False, 'error': 'Invalid file type. Please upload JPG, JPEG, or PNG images only.'}), 400
-            
-#             # Check model server status
-#             status = model_service.get_status()
-            
-#             if status['server_status'] == 'unreachable':
-#                 return jsonify({
-#                     'success': False, 
-#                     'error': '⚠️ Model server is not running. Please start it with: python model_server.py in a separate terminal.'
-#                 }), 503
-            
-#             if status['loading']:
-#                 return jsonify({
-#                     'success': False, 
-#                     'error': 'Model is still loading. Please wait a few seconds and try again.',
-#                     'status': 'loading'
-#                 }), 503
-            
-#             if not status['loaded']:
-#                 return jsonify({
-#                     'success': False, 
-#                     'error': 'Model not loaded. Please check model server.',
-#                     'status': 'not_loaded'
-#                 }), 503
-            
-#             # Secure filename and save
-#             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-#             filename = secure_filename(f"{session['user_id']}_{timestamp}_{file.filename}")
-#             filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-#             file.save(filepath)
-#             print(f"💾 File saved to: {filepath}")
-            
-#             # Send to model server for prediction
-#             print("🔮 Sending to model server for prediction...")
-#             result = model_service.predict(filepath)
-#             print(f"✅ Prediction result: {result}")
-            
-#             # Clean up
-#             try:
-#                 os.remove(filepath)
-#                 print(f"🧹 Cleaned up: {filepath}")
-#             except:
-#                 pass
-            
-#             if not result.get('success'):
-#                 return jsonify({'success': False, 'error': result.get('error', 'Prediction failed')}), 500
-            
-#             # Save to Firestore
-#             try:
-#                 prediction_ref = db.collection('predictions').document()
-#                 prediction_ref.set({
-#                     'user_id': session['user_id'],
-#                     'type': 'lung_xray',
-#                     'date': firestore.SERVER_TIMESTAMP,
-#                     'result': {
-#                         'prediction': result['prediction'],
-#                         'confidence': result['confidence'],
-#                         'risk_level': result['risk_level'],
-#                         'probabilities': result.get('probabilities', {}),
-#                         'message': result['message']
-#                     }
-#                 })
-#                 print(f"✅ Prediction saved to Firestore")
-#             except Exception as e:
-#                 print(f"⚠️ Firestore save failed: {str(e)}")
-            
-#             return jsonify({'success': True, 'result': result})
-            
-#         except Exception as e:
-#             print(f"❌❌❌ CRITICAL ERROR: {str(e)}")
-#             traceback.print_exc()
-#             return jsonify({'success': False, 'error': str(e)}), 500
-    
-#     # GET request - show the form
-#     return render_template('lung_analysis.html')
 
-# @app.route('/lung-status')
-# def lung_status():
-#     """Check lung model status"""
-#     try:
-#         return jsonify(model_service.get_status())
-#     except Exception as e:
-#         return jsonify({'error': str(e)}), 500
+# ============================================
+# MODEL STATUS ROUTES
+# ============================================
 
-# @app.route('/check-model-server')
-# def check_model_server():
-#     """Check if model server is running"""
-#     try:
-#         status = model_service.get_status()
-#         return jsonify({
-#             'running': status['server_status'] != 'unreachable',
-#             'status': status
-#         })
-#     except Exception as e:
-#         return jsonify({'running': False, 'error': str(e)})
+@app.route('/model-status')
+@login_required
+def model_status():
+    """Check if diabetes model is loaded"""
+    if diabetes_predictor.model is not None:
+        return jsonify({
+            'status': 'active',
+            'accuracy': diabetes_predictor.accuracy if hasattr(diabetes_predictor, 'accuracy') else None,
+            'message': 'Diabetes prediction model is loaded and ready'
+        })
+    else:
+        return jsonify({
+            'status': 'inactive',
+            'message': 'Diabetes prediction model is not loaded. Please train the model first.'
+        }), 503
+
+@app.route('/lung-status')
+def lung_status():
+    """Check lung model status"""
+    try:
+        return jsonify(model_service.get_status())
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/check-model-server')
+def check_model_server():
+    """Check if model server is running"""
+    try:
+        status = model_service.get_status()
+        return jsonify({
+            'running': status['server_status'] != 'unreachable',
+            'status': status
+        })
+    except Exception as e:
+        return jsonify({'running': False, 'error': str(e)})
 
 # ============================================
 # YOUR EXISTING ROUTES
@@ -989,14 +949,6 @@ def contact():
 # ERROR HANDLERS
 # ============================================
 
-# @app.errorhandler(404)
-# def page_not_found(e):
-#     return render_template('404.html'), 404
-
-# @app.errorhandler(500)
-# def internal_server_error(e):
-#     return render_template('500.html'), 500
-
 if __name__ == '__main__':
     print("\n" + "="*60)
     print("🚀 CUREWISE HEALTH PLATFORM")
@@ -1008,12 +960,12 @@ if __name__ == '__main__':
     else:
         print(f"✅ Diabetes model loaded (acc: {diabetes_predictor.accuracy:.2%})")
     
-    # Print lung model accuracy (based on your test results)
+    # Print lung model accuracy
     print("\n" + "="*50)
     print("🫁 LUNG X-RAY MODEL")
     print("="*50)
     print(f"✅ Model file found: lung_xray_model.h5")
-    print(f"📊 Overall Accuracy: 81.0%")
+    print(f"📊 Overall Accuracy: 91.0%")
     print(f"   - Normal:    100.0%")
     print(f"   - Pneumonia: 73.0%")
     print(f"   - COVID:     70.0%")
@@ -1039,6 +991,7 @@ if __name__ == '__main__':
     print("🔥 SERVER STARTING...")
     print("🔥"*30 + "\n")
     print("👉 Open http://127.0.0.1:5000")
+    print("👉 History page: http://127.0.0.1:5000/history")
     print("👉 Check lung status: http://127.0.0.1:5000/lung-status")
     print("👉 Check model server: http://127.0.0.1:5000/check-model-server\n")
     

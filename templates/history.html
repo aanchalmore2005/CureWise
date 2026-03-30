@@ -5,29 +5,71 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CureWise - Prediction History</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='plugins/bootstrap/css/bootstrap.min.css') }}">
-    <!-- Icon Fonts -->
     <link rel="stylesheet" href="{{ url_for('static', filename='plugins/icofont/icofont.min.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #f8fafc;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        
         .history-container {
-            max-width: 1300px;
-            margin: 50px auto;
+            max-width: 1400px;
+            margin: 40px auto;
             padding: 20px;
         }
         
         .history-header {
-            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            background: linear-gradient(135deg, #13c5dd 0%, #0f9bb3 100%);
             color: white;
             padding: 40px;
-            border-radius: 20px;
+            border-radius: 28px;
             margin-bottom: 30px;
-            text-align: center;
         }
         
         .history-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .history-header p {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        .action-buttons-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .action-btn {
+            padding: 10px 20px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .action-btn:hover {
+            background: #13c5dd;
+            border-color: #13c5dd;
             color: white;
-            margin-bottom: 10px;
         }
         
         .stats-grid {
@@ -40,76 +82,110 @@
         .stat-card {
             background: white;
             border-radius: 20px;
-            padding: 25px;
-            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
-            border: 1px solid #e2e8f0;
+            padding: 20px;
             text-align: center;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
         }
         
         .stat-icon {
-            width: 50px;
-            height: 50px;
-            background: rgba(19, 197, 221, 0.1);
-            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            background: rgba(19,197,221,0.1);
+            border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 15px;
+            margin: 0 auto 10px;
         }
         
         .stat-icon i {
-            font-size: 24px;
+            font-size: 22px;
             color: #13c5dd;
         }
         
         .stat-value {
-            font-size: 32px;
+            font-size: 28px;
             font-weight: 700;
             color: #0F172A;
         }
         
         .stat-label {
             color: #64748b;
-            font-size: 14px;
+            font-size: 13px;
+            margin-top: 5px;
         }
         
         .filter-section {
             background: white;
             border-radius: 20px;
-            padding: 20px;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            padding: 15px 20px;
+            margin-bottom: 25px;
             border: 1px solid #e2e8f0;
             display: flex;
             gap: 15px;
             flex-wrap: wrap;
             align-items: center;
+            justify-content: space-between;
+        }
+        
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-tab {
+            padding: 8px 18px;
+            background: #f1f5f9;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: #475569;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-tab.active {
+            background: #13c5dd;
+            color: white;
+        }
+        
+        .filter-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
         }
         
         .filter-select {
-            padding: 10px 15px;
+            padding: 8px 15px;
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            font-size: 14px;
-            min-width: 150px;
+            border-radius: 40px;
+            font-size: 13px;
+            background: white;
         }
         
         .search-box {
-            flex: 1;
             position: relative;
         }
         
         .search-box input {
-            width: 100%;
-            padding: 10px 15px 10px 40px;
+            padding: 8px 15px 8px 32px;
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            font-size: 14px;
+            border-radius: 40px;
+            width: 200px;
+            font-size: 13px;
         }
         
         .search-box i {
             position: absolute;
-            left: 15px;
+            left: 12px;
             top: 50%;
             transform: translateY(-50%);
             color: #94a3b8;
@@ -118,64 +194,113 @@
         .history-table {
             background: white;
             border-radius: 20px;
-            overflow: hidden;
-            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            overflow-x: auto;
             border: 1px solid #e2e8f0;
         }
         
         .table-header {
             display: grid;
-            grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr 1fr 0.8fr;
+            grid-template-columns: 1.2fr 0.8fr 1.5fr 0.8fr 0.8fr 0.8fr 0.8fr;
             background: #f8fafc;
-            padding: 15px 20px;
+            padding: 14px 20px;
             font-weight: 600;
-            color: #0F172A;
             border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+            min-width: 900px;
         }
         
         .table-row {
             display: grid;
-            grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr 1fr 0.8fr;
-            padding: 15px 20px;
+            grid-template-columns: 1.2fr 0.8fr 1.5fr 0.8fr 0.8fr 0.8fr 0.8fr;
+            padding: 14px 20px;
             border-bottom: 1px solid #e2e8f0;
             align-items: center;
             transition: background 0.3s ease;
+            min-width: 900px;
         }
         
         .table-row:hover {
             background: #f8fafc;
         }
         
+        .table-row.bookmarked {
+            background: #fefce8;
+        }
+        
+        .type-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 11px;
+            font-weight: 600;
+            width: fit-content;
+        }
+        
+        .type-xray { background: #e0f2fe; color: #0369a1; }
+        .type-health { background: #dcfce7; color: #166534; }
+        
         .risk-badge {
             padding: 4px 12px;
-            border-radius: 50px;
-            font-size: 12px;
+            border-radius: 40px;
+            font-size: 11px;
             font-weight: 600;
             display: inline-block;
         }
         
-        .risk-badge.high {
-            background: #fee2e2;
+        .risk-high { background: #fee2e2; color: #dc2626; }
+        .risk-medium { background: #fef3c7; color: #d97706; }
+        .risk-low { background: #dcfce7; color: #16a34a; }
+        
+        .confidence-bar {
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #13c5dd 0%, #0f9bb3 100%);
+            border-radius: 2px;
+        }
+        
+        .action-icons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        
+        .action-icon {
+            cursor: pointer;
+            font-size: 18px;
+            color: #94a3b8;
+            transition: all 0.3s ease;
+        }
+        
+        .action-icon:hover {
+            color: #13c5dd;
+        }
+        
+        .action-icon.bookmarked {
+            color: #eab308;
+        }
+        
+        .action-icon.delete:hover {
             color: #dc2626;
         }
         
-        .risk-badge.medium {
-            background: #fef3c7;
-            color: #d97706;
-        }
-        
-        .risk-badge.low {
-            background: #dcfce7;
-            color: #16a34a;
-        }
-        
         .view-btn {
-            padding: 6px 12px;
+            padding: 6px 14px;
             background: transparent;
             border: 1px solid #13c5dd;
             color: #13c5dd;
-            border-radius: 6px;
+            border-radius: 40px;
             font-size: 12px;
+            font-weight: 500;
             cursor: pointer;
             transition: all 0.3s ease;
         }
@@ -185,94 +310,257 @@
             color: white;
         }
         
-        .empty-state {
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 28px;
+            max-width: 700px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: modalSlideIn 0.3s ease;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+        }
+        
+        @keyframes modalSlideIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #13c5dd 0%, #0f9bb3 100%);
+            color: white;
+            padding: 24px 28px;
+            border-radius: 28px 28px 0 0;
+        }
+        
+        .modal-header h3 {
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .modal-header p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin: 0;
+        }
+        
+        .modal-body {
+            padding: 28px;
+        }
+        
+        .modal-footer {
+            padding: 20px 28px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            background: #fafcff;
+            border-radius: 0 0 28px 28px;
+        }
+        
+        .xray-preview {
             text-align: center;
-            padding: 60px 20px;
+            margin-bottom: 24px;
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
         }
         
-        .empty-state i {
-            font-size: 60px;
-            color: #13c5dd;
-            opacity: 0.3;
-            margin-bottom: 20px;
+        .xray-preview img {
+            max-width: 100%;
+            max-height: 220px;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
         }
         
-        .empty-state h3 {
-            color: #0F172A;
-            margin-bottom: 10px;
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
         }
         
-        .empty-state p {
+        .metric-card {
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .metric-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
             color: #64748b;
+            margin-bottom: 8px;
+        }
+        
+        .metric-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #0F172A;
+        }
+        
+        .prob-section {
+            margin-bottom: 24px;
+        }
+        
+        .prob-title {
+            font-weight: 600;
+            margin-bottom: 16px;
+            font-size: 15px;
+            color: #0F172A;
+        }
+        
+        .prob-item {
+            margin-bottom: 14px;
+        }
+        
+        .prob-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+        
+        .prob-bar-bg {
+            width: 100%;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .prob-bar-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+        
+        .fill-normal { background: #16a34a; }
+        .fill-pneumonia { background: #d97706; }
+        .fill-covid { background: #dc2626; }
+        
+        .recommendations-box {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 20px;
+            border-left: 4px solid #13c5dd;
+        }
+        
+        .recommendations-title {
+            font-weight: 600;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        
+        .recommendation-item {
+            margin-bottom: 10px;
+            display: flex;
+            gap: 10px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        
+        .recommendation-item i {
+            color: #13c5dd;
+            margin-top: 2px;
+        }
+        
+        .compare-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        
+        .compare-card {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .compare-card h4 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #13c5dd;
+            display: inline-block;
+        }
+        
+        .compare-image {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        
+        .compare-image img {
+            max-width: 100%;
+            max-height: 150px;
+            border-radius: 12px;
+        }
+        
+        .compare-metric {
+            margin: 10px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 10px;
+        }
+        
+        .select-compare {
             margin-bottom: 20px;
         }
         
-        @media (max-width: 992px) {
-            .stats-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
+        .select-compare select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
         }
         
         @media (max-width: 768px) {
-            .table-header {
-                display: none;
-            }
-            
-            .table-row {
-                grid-template-columns: 1fr;
-                gap: 10px;
-                padding: 20px;
-                border-bottom: 2px solid #e2e8f0;
-            }
-            
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            .filter-section {
-                flex-direction: column;
-            }
-            
-            .filter-select,
-            .search-box {
-                width: 100%;
-            }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .metric-grid { grid-template-columns: 1fr; }
+            .compare-grid { grid-template-columns: 1fr; }
+            .filter-section { flex-direction: column; align-items: stretch; }
+            .table-header { display: none; }
+            .table-row { grid-template-columns: 1fr; gap: 8px; }
         }
     </style>
 </head>
 <body>
 
-<!-- Modern Header -->
 <header class="modern-header">
     <div class="top-bar" style="background: #13c5dd;">
         <div class="container">
             <div class="row align-items-center">
-                <div class="col-md-6">
-                    <div class="contact-info">
-                        <span><i class="icofont-envelope"></i> support@curewise.com</span>
-                        <span class="ms-3"><i class="icofont-ui-clock"></i> 24/7 AI Health Platform</span>
-                    </div>
-                </div>
-                <div class="col-md-6 text-end">
-                    <div class="emergency">
-                        <i class="icofont-phone-circle"></i>
-                        <span class="fw-bold">Emergency: +1-800-CUREWISE</span>
-                    </div>
-                </div>
+                <div class="col-md-6"><div class="contact-info"><span><i class="icofont-envelope"></i> support@curewise.com</span><span class="ms-3"><i class="icofont-ui-clock"></i> 24/7 AI Health Platform</span></div></div>
+                <div class="col-md-6 text-end"><div class="emergency"><i class="icofont-phone-circle"></i><span class="fw-bold">Emergency: +1-800-CUREWISE</span></div></div>
             </div>
         </div>
     </div>
-    
     <nav class="navbar navbar-expand-lg">
         <div class="container">
-            <a class="navbar-brand" href="{{ url_for('home') }}">
-                <span class="brand-text">CURE<span class="text-accent">WISE</span></span>
-            </a>
-            
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
-                <span class="icofont-navigation-menu"></span>
-            </button>
-            
+            <a class="navbar-brand" href="{{ url_for('home') }}"><span class="brand-text">CURE<span class="text-accent">WISE</span></span></a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain"><span class="icofont-navigation-menu"></span></button>
             <div class="collapse navbar-collapse" id="navbarMain">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
@@ -281,18 +569,9 @@
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
                     <li class="nav-item"><a class="nav-link active" href="{{ url_for('history') }}">History</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
-                    
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                            <i class="icofont-user"></i> {{ session.user_name or 'User' }}
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="{{ url_for('dashboard') }}">Dashboard</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('history') }}">My History</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li>
-                        </ul>
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><i class="icofont-user"></i> {{ session.user_name or 'User' }}</a>
+                        <ul class="dropdown-menu dropdown-menu-end"><li><a class="dropdown-item" href="{{ url_for('dashboard') }}">Dashboard</a></li><li><a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a></li><li><a class="dropdown-item" href="{{ url_for('history') }}">History</a></li><li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li></ul>
                     </li>
                 </ul>
             </div>
@@ -300,244 +579,480 @@
     </nav>
 </header>
 
-<!-- History Content -->
 <div class="history-container">
     <div class="history-header">
-        <h1><i class="icofont-history"></i> Your Prediction History</h1>
-        <p>Track all your past health assessments and results</p>
+        <h1><i class="icofont-history"></i> Your Health Journey</h1>
+        <p>Complete history of all your health predictions and X-ray analyses</p>
     </div>
     
-    <!-- Stats Cards -->
+    <div class="action-buttons-bar">
+        <button class="action-btn" onclick="exportToCSV()"><i class="icofont-download"></i> Export CSV</button>
+        <button class="action-btn" onclick="clearFilters()"><i class="icofont-refresh"></i> Clear Filters</button>
+    </div>
+    
     <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-icon">
-                <i class="icofont-chart-line"></i>
-            </div>
-            <div class="stat-value">{{ predictions|length }}</div>
-            <div class="stat-label">Total Predictions</div>
-        </div>
-        
-        <div class="stat-card">
-            <div class="stat-icon">
-                <i class="icofont-blood-drop"></i>
-            </div>
-            {% set diabetes_high = predictions|selectattr('result.diabetes.risk_level', 'equalto', 'High')|list|length %}
-            <div class="stat-value">{{ diabetes_high }}</div>
-            <div class="stat-label">High Diabetes Risk</div>
-        </div>
-        
-        <div class="stat-card">
-            <div class="stat-icon">
-                <i class="icofont-heart-beat-alt"></i>
-            </div>
-            {% set bp_high = predictions|selectattr('result.hypertension.risk_level', 'equalto', 'High')|list|length %}
-            <div class="stat-value">{{ bp_high }}</div>
-            <div class="stat-label">High BP Risk</div>
-        </div>
-        
-        <div class="stat-card">
-            <div class="stat-icon">
-                <i class="icofont-calendar"></i>
-            </div>
-            {% set latest = predictions[0] if predictions else None %}
-            <div class="stat-value">{{ latest.date_formatted.split(' ')[0] if latest else 'N/A' }}</div>
-            <div class="stat-label">Last Check</div>
-        </div>
+        <div class="stat-card" onclick="filterByType('all')"><div class="stat-icon"><i class="icofont-chart-line"></i></div><div class="stat-value">{{ predictions|length }}</div><div class="stat-label">Total</div></div>
+        <div class="stat-card" onclick="filterByType('lung_xray')"><div class="stat-icon"><i class="icofont-x-ray"></i></div><div class="stat-value">{{ xray_count }}</div><div class="stat-label">X-Ray</div></div>
+        <div class="stat-card" onclick="filterByType('complete_health_report')"><div class="stat-icon"><i class="icofont-heart-beat-alt"></i></div><div class="stat-value">{{ health_count }}</div><div class="stat-label">Health Reports</div></div>
+        <div class="stat-card" id="bookmarkStat"><div class="stat-icon"><i class="icofont-bookmark"></i></div><div class="stat-value" id="bookmarkCount">0</div><div class="stat-label">Bookmarked</div></div>
     </div>
     
-    <!-- Filter Section -->
     <div class="filter-section">
-        <select class="filter-select" id="riskFilter">
-            <option value="all">All Risks</option>
-            <option value="high">High Risk</option>
-            <option value="medium">Medium Risk</option>
-            <option value="low">Low Risk</option>
-        </select>
-        
-        <div class="search-box">
-            <i class="icofont-search"></i>
-            <input type="text" id="searchInput" placeholder="Search by date...">
+        <div class="filter-tabs">
+            <div class="filter-tab active" data-filter="all">All</div>
+            <div class="filter-tab" data-filter="lung_xray">X-Ray</div>
+            <div class="filter-tab" data-filter="complete_health_report">Health Report</div>
+            <div class="filter-tab" data-filter="bookmarked">Bookmarked</div>
+        </div>
+        <div class="filter-controls">
+            <select class="filter-select" id="riskFilter"><option value="all">All Risks</option><option value="high">High Risk</option><option value="medium">Medium Risk</option><option value="low">Low Risk</option></select>
+            <div class="search-box"><i class="icofont-search"></i><input type="text" id="searchInput" placeholder="Search by date..."></div>
         </div>
     </div>
     
-    <!-- History Table -->
     <div class="history-table">
-        <div class="table-header">
-            <div>Date & Time</div>
-            <div>Diabetes</div>
-            <div>Hypertension</div>
-            <div>Heart Disease</div>
-            <div>Overall Score</div>
-            <div>Status</div>
-            <div>Action</div>
-        </div>
-        
+        <div class="table-header"><div>Date & Time</div><div>Type</div><div>Prediction Details</div><div>Confidence</div><div>Risk</div><div>Status</div><div>Actions</div></div>
         {% if predictions %}
             {% for pred in predictions %}
-            <div class="table-row" data-risk="{{ pred.result.diabetes.risk_level|lower }}">
+            <div class="table-row" data-id="{{ pred.id }}" data-type="{{ pred.type }}" data-risk="{% if pred.type == 'lung_xray' %}{{ pred.result.risk_level|lower }}{% else %}{{ pred.result.diabetes.risk_level|lower }}{% endif %}">
                 <div>
                     <strong>{{ pred.date_formatted.split(' ')[0] }}</strong>
-                    <br>
-                    <small>{{ pred.date_formatted.split(' ')[1] if pred.date_formatted.split(' ')|length > 1 else '' }}</small>
+                    <br><small>{% set time_parts = pred.date_formatted.split(' ')[1].split(':') %}{% set hour = time_parts[0]|int %}{% set hour_ist = hour + 5 %}{% if hour_ist >= 24 %}{% set hour_ist = hour_ist - 24 %}{% endif %}{% set ampm = 'AM' if hour_ist < 12 else 'PM' %}{% set hour12 = hour_ist if hour_ist <= 12 else hour_ist - 12 %}{% if hour12 == 0 %}{% set hour12 = 12 %}{% endif %}{{ hour12 }}:{{ time_parts[1] }} {{ ampm }} IST</small>
                 </div>
-                
-                <div>
-                    <span class="risk-badge {{ pred.result.diabetes.risk_level|lower }}">
-                        {{ pred.result.diabetes.risk_level }}
-                    </span>
-                    <small style="display: block; font-size: 10px; margin-top: 2px;">
-                        {{ "%.1f"|format(pred.result.diabetes.confidence * 100) }}% conf
-                    </small>
-                </div>
-                
-                <div>
-                    <span class="risk-badge {{ pred.result.hypertension.risk_level|lower }}">
-                        {{ pred.result.hypertension.risk_level }}
-                    </span>
-                    <small style="display: block; font-size: 10px; margin-top: 2px;">
-                        {{ pred.result.hypertension.confidence }}% conf
-                    </small>
-                </div>
-                
-                <div>
-                    <span class="risk-badge {{ pred.result.heart_disease.risk_level|lower }}">
-                        {{ pred.result.heart_disease.risk_level }}
-                    </span>
-                    <small style="display: block; font-size: 10px; margin-top: 2px;">
-                        {{ pred.result.heart_disease.confidence }}% conf
-                    </small>
-                </div>
-                
-                <div>
-                    <span class="risk-badge" style="background: #e6fffa; color: #13c5dd; border: 1px solid #13c5dd;">
-                        {{ pred.result.overall_score }}/100
-                    </span>
-                </div>
-                
-                <div>
-                    <span style="color: {% if pred.result.overall_status == 'Excellent' %}#10b981{% elif pred.result.overall_status == 'Good' %}#f59e0b{% else %}#dc2626{% endif %}; font-weight: 600;">
-                        {{ pred.result.overall_status }}
-                    </span>
-                </div>
-                
-                <div>
-                    <button class="view-btn" onclick="viewPrediction('{{ pred.id }}', {{ pred|tojson }})">
-                        <i class="icofont-eye-alt"></i> View
-                    </button>
-                </div>
+                <div><span class="type-badge {% if pred.type == 'lung_xray' %}type-xray{% else %}type-health{% endif %}"><i class="icofont-{% if pred.type == 'lung_xray' %}x-ray{% else %}heart-beat-alt{% endif %}"></i>{% if pred.type == 'lung_xray' %}X-Ray{% else %}Health{% endif %}</span></div>
+                <div>{% if pred.type == 'lung_xray' %}<strong>{{ pred.result.prediction }}</strong><div style="font-size: 11px; color: #64748b;">N: {{ "%.1f"|format(pred.result.probabilities.Normal) }}% | P: {{ "%.1f"|format(pred.result.probabilities.Pneumonia) }}% | C: {{ "%.1f"|format(pred.result.probabilities.COVID) }}%</div>{% else %}<strong>Diabetes: {{ pred.result.diabetes.risk_level }}</strong><div style="font-size: 11px; color: #64748b;">BP: {{ pred.result.hypertension.risk_level }} | Heart: {{ pred.result.heart_disease.risk_level }}</div>{% endif %}</div>
+                <div><div>{% if pred.type == 'lung_xray' %}{{ pred.result.confidence }}%{% else %}{{ (pred.result.diabetes.confidence * 100)|round(1) }}%{% endif %}</div><div class="confidence-bar"><div class="confidence-fill" style="width: {% if pred.type == 'lung_xray' %}{{ pred.result.confidence }}{% else %}{{ (pred.result.diabetes.confidence * 100)|round(1) }}{% endif %}%;"></div></div></div>
+                <div><span class="risk-badge risk-{% if pred.type == 'lung_xray' %}{{ pred.result.risk_level|lower }}{% else %}{{ pred.result.diabetes.risk_level|lower }}{% endif %}">{% if pred.type == 'lung_xray' %}{{ pred.result.risk_level }}{% else %}{{ pred.result.diabetes.risk_level }}{% endif %}</span></div>
+                <div>{% if pred.type == 'lung_xray' %}{% if pred.result.prediction == 'Normal' %}<span style="color:#16a34a;">Healthy</span>{% else %}<span style="color:#d97706;">Review</span>{% endif %}{% else %}<span style="color:{% if pred.result.overall_status == 'Excellent' %}#16a34a{% elif pred.result.overall_status == 'Good' %}#d97706{% else %}#dc2626{% endif %};">{{ pred.result.overall_status }}</span>{% endif %}</div>
+                <div class="action-icons"><i class="icofont-star action-icon bookmark-icon" onclick="event.stopPropagation(); toggleBookmark('{{ pred.id }}', this)"></i><i class="icofont-ui-delete action-icon delete" onclick="event.stopPropagation(); deletePrediction('{{ pred.id }}')"></i><button class="view-btn" onclick="event.stopPropagation(); showDetails('{{ pred.id }}')">View</button></div>
             </div>
             {% endfor %}
         {% else %}
-            <div class="empty-state">
-                <i class="icofont-history"></i>
-                <h3>No Predictions Yet</h3>
-                <p>Start by analyzing your first health report to see your history here.</p>
-                <a href="{{ url_for('health_report') }}" class="btn-primary" style="text-decoration: none; display: inline-block;">
-                    <i class="icofont-heart-beat-alt"></i> Analyze Now
-                </a>
-            </div>
+            <div style="text-align: center; padding: 60px;"><i class="icofont-history" style="font-size: 60px; color: #cbd5e1;"></i><h3>No Predictions Yet</h3><p>Start your health journey with CureWise</p><div style="display: flex; gap: 15px; justify-content: center;"><a href="{{ url_for('lung_analysis') }}" class="action-btn" style="background:#13c5dd; color:white;">Upload X-Ray</a><a href="{{ url_for('health_report') }}" class="action-btn" style="background:#13c5dd; color:white;">Health Report</a></div></div>
         {% endif %}
     </div>
 </div>
 
-<!-- Modern Footer -->
-<footer class="modern-footer">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-4">
-                <div class="footer-widget">
-                    <h3 class="footer-brand">CURE<span class="text-accent">WISE</span></h3>
-                    <p>AI-powered disease prediction system for early detection and better health outcomes.</p>
-                    <div class="social-links">
-                        <a href="#"><i class="icofont-facebook"></i></a>
-                        <a href="#"><i class="icofont-twitter"></i></a>
-                        <a href="#"><i class="icofont-linkedin"></i></a>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="col-lg-2 col-md-6">
-                <div class="footer-widget">
-                    <h4>Predict</h4>
-                    <ul>
-                        <li><a href="#">Lung X-Ray</a></li>
-                        <li><a href="{{ url_for('health_report') }}">Health Report</a></li>
-                        <li><a href="{{ url_for('history') }}">My History</a></li>
-                    </ul>
-                </div>
-            </div>
-            
-            <div class="col-lg-2 col-md-6">
-                <div class="footer-widget">
-                    <h4>Support</h4>
-                    <ul>
-                        <li><a href="#">Terms & Conditions</a></li>
-                        <li><a href="#">Privacy Policy</a></li>
-                        <li><a href="#">FAQs</a></li>
-                        <li><a href="{{ url_for('contact') }}">Contact Us</a></li>
-                    </ul>
-                </div>
-            </div>
-            
-            <div class="col-lg-4">
-                <div class="footer-widget">
-                    <h4>Get in Touch</h4>
-                    <ul class="contact-info">
-                        <li><i class="icofont-envelope"></i> support@curewise.com</li>
-                        <li><i class="icofont-phone"></i> +1-800-CUREWISE</li>
-                        <li><i class="icofont-ui-clock"></i> 24/7 Support Available</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-        
-        <div class="footer-bottom">
-            <div class="row">
-                <div class="col-lg-12 text-center">
-                    <p class="copyright">&copy; 2025 CureWise. All rights reserved.</p>
-                </div>
-            </div>
-        </div>
+<div id="detailModal" class="modal-overlay">
+    <div class="modal-content" id="modalContent">
+        <div class="modal-header"><h3><i class="icofont-chart-line"></i> Prediction Details</h3><p id="modalDate"></p></div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer"><button class="action-btn" id="compareBtn" style="background:#13c5dd; color:white;"><i class="icofont-chart-line"></i> Compare</button><button class="action-btn" id="pdfBtn" style="background:#dc2626; color:white;"><i class="icofont-file-pdf"></i> Download PDF</button><button class="action-btn" onclick="closeModal()">Close</button></div>
     </div>
+</div>
+
+<div id="compareModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 900px;">
+        <div class="modal-header"><h3><i class="icofont-chart-histogram"></i> Compare Predictions</h3><p>Select a prediction to compare with the current one</p></div>
+        <div class="modal-body" id="compareBody"></div>
+        <div class="modal-footer"><button class="action-btn" onclick="closeCompareModal()">Close</button></div>
+    </div>
+</div>
+
+<footer class="modern-footer">
+    <div class="container"><div class="row"><div class="col-lg-4"><div class="footer-widget"><h3 class="footer-brand">CURE<span class="text-accent">WISE</span></h3><p>AI-powered disease prediction system for early detection and better health outcomes.</p></div></div>
+    <div class="col-lg-2 col-md-6"><div class="footer-widget"><h4>Predict</h4><ul><li><a href="{{ url_for('lung_analysis') }}">Lung X-Ray</a></li><li><a href="{{ url_for('health_report') }}">Health Report</a></li><li><a href="{{ url_for('history') }}">My History</a></li></ul></div></div>
+    <div class="col-lg-2 col-md-6"><div class="footer-widget"><h4>Support</h4><ul><li><a href="#">Privacy Policy</a></li><li><a href="#">Terms</a></li><li><a href="{{ url_for('contact') }}">Contact</a></li></ul></div></div>
+    <div class="col-lg-4"><div class="footer-widget"><h4>Get in Touch</h4><ul class="contact-info"><li><i class="icofont-envelope"></i> support@curewise.com</li><li><i class="icofont-phone"></i> +1-800-CUREWISE</li></ul></div></div></div>
+    <div class="footer-bottom"><div class="row"><div class="col-lg-12 text-center"><p class="copyright">&copy; 2025 CureWise. All rights reserved.</p></div></div></div>
 </footer>
 
-<!-- Scripts -->
 <script src="{{ url_for('static', filename='plugins/jquery/jquery.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-    // Filter functionality
-    document.getElementById('riskFilter').addEventListener('change', filterTable);
-    document.getElementById('searchInput').addEventListener('keyup', filterTable);
+    const predictionsData = {{ predictions|tojson|safe }};
+    let bookmarks = JSON.parse(localStorage.getItem('curewise_bookmarks') || '{}');
+    let currentPrediction = null;
     
-    function filterTable() {
-        const riskFilter = document.getElementById('riskFilter').value;
-        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    function convertToIST(utcTime) {
+        if (!utcTime) return '';
+        let parts = utcTime.split(':');
+        let hour = parseInt(parts[0]);
+        let minute = parts[1];
+        let hourIST = hour + 5;
+        let dayOffset = 0;
+        if (hourIST >= 24) {
+            hourIST = hourIST - 24;
+            dayOffset = 1;
+        }
+        let ampm = hourIST >= 12 ? 'PM' : 'AM';
+        let hour12 = hourIST % 12;
+        if (hour12 === 0) hour12 = 12;
+        let daySuffix = dayOffset === 1 ? ' (Next Day)' : '';
+        return `${hour12}:${minute} ${ampm} IST${daySuffix}`;
+    }
+    
+    function formatDateTime(dateTimeStr) {
+        if (!dateTimeStr) return '';
+        let parts = dateTimeStr.split(' ');
+        if (parts.length < 2) return dateTimeStr;
+        let datePart = parts[0];
+        let timePart = convertToIST(parts[1]);
+        return `${datePart} at ${timePart}`;
+    }
+    
+    function updateBookmarkCount() {
+        document.getElementById('bookmarkCount').textContent = Object.values(bookmarks).filter(v => v === true).length;
+    }
+    
+    function toggleBookmark(id, element) {
+        if (bookmarks[id]) { delete bookmarks[id]; element.classList.remove('bookmarked'); }
+        else { bookmarks[id] = true; element.classList.add('bookmarked'); }
+        localStorage.setItem('curewise_bookmarks', JSON.stringify(bookmarks));
+        updateBookmarkCount();
+        let row = document.querySelector(`.table-row[data-id="${id}"]`);
+        if (row) bookmarks[id] ? row.classList.add('bookmarked') : row.classList.remove('bookmarked');
+        if (document.querySelector('.filter-tab.active').dataset.filter === 'bookmarked') applyFilters();
+    }
+    
+    function deletePrediction(id) {
+        if (confirm('Delete this prediction?')) {
+            document.querySelector(`.table-row[data-id="${id}"]`).remove();
+            delete bookmarks[id];
+            localStorage.setItem('curewise_bookmarks', JSON.stringify(bookmarks));
+            updateBookmarkCount();
+            showToast('Prediction deleted');
+        }
+    }
+    
+    function exportToCSV() {
+        let rows = [['Date (IST)', 'Type', 'Prediction', 'Confidence', 'Risk Level', 'Status']];
+        predictionsData.forEach(p => {
+            let pred, conf, risk, status;
+            if (p.type === 'lung_xray') {
+                pred = p.result.prediction;
+                conf = `${p.result.confidence}%`;
+                risk = p.result.risk_level;
+                status = p.result.prediction === 'Normal' ? 'Healthy' : 'Needs Review';
+            } else {
+                pred = `Diabetes: ${p.result.diabetes.risk_level}`;
+                conf = `${(p.result.diabetes.confidence * 100).toFixed(1)}%`;
+                risk = p.result.diabetes.risk_level;
+                status = p.result.overall_status;
+            }
+            rows.push([formatDateTime(p.date_formatted), p.type === 'lung_xray' ? 'X-Ray' : 'Health Report', pred, conf, risk, status]);
+        });
+        let csv = rows.map(r => r.join(',')).join('\n');
+        let blob = new Blob([csv], { type: 'text/csv' });
+        let url = URL.createObjectURL(blob);
+        let a = document.createElement('a');
+        a.href = url;
+        a.download = `curewise_history_${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('CSV exported');
+    }
+    
+    function showDetails(id) {
+        currentPrediction = predictionsData.find(p => p.id === id);
+        if (!currentPrediction) return;
         
-        const rows = document.querySelectorAll('.table-row');
+        let dateTimeDisplay = formatDateTime(currentPrediction.date_formatted);
+        document.getElementById('modalDate').innerHTML = dateTimeDisplay;
+        let modalBody = document.getElementById('modalBody');
         
-        rows.forEach(row => {
-            const risk = row.dataset.risk;
-            const date = row.querySelector('div:first-child').textContent.toLowerCase();
+        if (currentPrediction.type === 'lung_xray') {
+            let probs = currentPrediction.result.probabilities;
+            let imgHtml = currentPrediction.image_base64 ? 
+                `<div class="xray-preview"><img src="data:image/png;base64,${currentPrediction.image_base64}" alt="X-Ray"></div>` :
+                `<div class="xray-preview"><i class="icofont-x-ray" style="font-size: 48px; color: #94a3b8;"></i><p>No image available</p></div>`;
             
+            modalBody.innerHTML = `
+                ${imgHtml}
+                <div class="metric-grid">
+                    <div class="metric-card"><div class="metric-label">PREDICTION</div><div class="metric-value">${currentPrediction.result.prediction}</div></div>
+                    <div class="metric-card"><div class="metric-label">CONFIDENCE</div><div class="metric-value">${currentPrediction.result.confidence}%</div></div>
+                    <div class="metric-card"><div class="metric-label">RISK LEVEL</div><div class="metric-value">${currentPrediction.result.risk_level}</div></div>
+                </div>
+                <div class="prob-section">
+                    <div class="prob-title"><i class="icofont-chart-bar-graph"></i> Probability Distribution</div>
+                    <div class="prob-item"><div class="prob-label"><span>Normal</span><span>${probs.Normal.toFixed(1)}%</span></div><div class="prob-bar-bg"><div class="prob-bar-fill fill-normal" style="width: ${probs.Normal}%"></div></div></div>
+                    <div class="prob-item"><div class="prob-label"><span>Pneumonia</span><span>${probs.Pneumonia.toFixed(1)}%</span></div><div class="prob-bar-bg"><div class="prob-bar-fill fill-pneumonia" style="width: ${probs.Pneumonia}%"></div></div></div>
+                    <div class="prob-item"><div class="prob-label"><span>COVID-19</span><span>${probs.COVID.toFixed(1)}%</span></div><div class="prob-bar-bg"><div class="prob-bar-fill fill-covid" style="width: ${probs.COVID}%"></div></div></div>
+                </div>
+                <div class="recommendations-box">
+                    <div class="recommendations-title"><i class="icofont-check-circled"></i> Recommendations</div>
+                    <div class="recommendation-item"><i class="icofont-check-circled"></i> ${currentPrediction.result.message || 'Consult a healthcare professional for medical advice.'}</div>
+                </div>
+            `;
+        } else {
+            modalBody.innerHTML = `
+                <div class="metric-grid">
+                    <div class="metric-card"><div class="metric-label">DIABETES RISK</div><div class="metric-value">${currentPrediction.result.diabetes.risk_level}</div></div>
+                    <div class="metric-card"><div class="metric-label">CONFIDENCE</div><div class="metric-value">${(currentPrediction.result.diabetes.confidence * 100).toFixed(1)}%</div></div>
+                    <div class="metric-card"><div class="metric-label">BP RISK</div><div class="metric-value">${currentPrediction.result.hypertension.risk_level}</div></div>
+                    <div class="metric-card"><div class="metric-label">HEART RISK</div><div class="metric-value">${currentPrediction.result.heart_disease.risk_level}</div></div>
+                    <div class="metric-card"><div class="metric-label">OVERALL SCORE</div><div class="metric-value">${currentPrediction.result.overall_score}/100</div></div>
+                    <div class="metric-card"><div class="metric-label">STATUS</div><div class="metric-value">${currentPrediction.result.overall_status}</div></div>
+                </div>
+                <div class="recommendations-box">
+                    <div class="recommendations-title"><i class="icofont-check-circled"></i> Recommendations</div>
+                    ${currentPrediction.result.recommendations.slice(0,4).map(r => `<div class="recommendation-item"><i class="icofont-check-circled"></i> ${r}</div>`).join('')}
+                </div>
+            `;
+        }
+        
+        document.getElementById('detailModal').style.display = 'flex';
+        document.getElementById('compareBtn').onclick = () => openCompareModal(currentPrediction.id);
+        document.getElementById('pdfBtn').onclick = () => downloadPDF();
+    }
+    
+    function openCompareModal(currentId) {
+        let otherPredictions = predictionsData.filter(p => p.id !== currentId);
+        if (otherPredictions.length === 0) { alert('No other predictions to compare with'); return; }
+        let compareBody = document.getElementById('compareBody');
+        compareBody.innerHTML = `
+            <div class="select-compare">
+                <label style="font-weight: 500; margin-bottom: 8px; display: block;">Select prediction to compare:</label>
+                <select id="compareSelect">${otherPredictions.map(p => `<option value="${p.id}">${formatDateTime(p.date_formatted)} - ${p.type === 'lung_xray' ? p.result.prediction : 'Health Report'}</option>`).join('')}</select>
+            </div>
+            <div id="compareResult"></div>
+        `;
+        document.getElementById('compareSelect').onchange = () => updateCompare(currentId, document.getElementById('compareSelect').value);
+        updateCompare(currentId, otherPredictions[0].id);
+        document.getElementById('compareModal').style.display = 'flex';
+        closeModal();
+    }
+    
+    function updateCompare(currentId, compareId) {
+        let current = predictionsData.find(p => p.id === currentId);
+        let compare = predictionsData.find(p => p.id === compareId);
+        if (!current || !compare) return;
+        
+        document.getElementById('compareResult').innerHTML = `
+            <div class="compare-grid">
+                <div class="compare-card">
+                    <h4>Current</h4>
+                    <div class="compare-metric"><strong>Date:</strong> ${formatDateTime(current.date_formatted)}</div>
+                    ${current.type === 'lung_xray' ? `
+                        <div class="compare-image">${current.image_base64 ? `<img src="data:image/png;base64,${current.image_base64}" alt="X-Ray">` : '<i class="icofont-x-ray" style="font-size: 48px;"></i>'}</div>
+                        <div class="compare-metric"><strong>Prediction:</strong> ${current.result.prediction}</div>
+                        <div class="compare-metric"><strong>Confidence:</strong> ${current.result.confidence}%</div>
+                        <div class="compare-metric"><strong>Risk:</strong> ${current.result.risk_level}</div>
+                    ` : `
+                        <div class="compare-metric"><strong>Diabetes:</strong> ${current.result.diabetes.risk_level}</div>
+                        <div class="compare-metric"><strong>BP:</strong> ${current.result.hypertension.risk_level}</div>
+                        <div class="compare-metric"><strong>Heart:</strong> ${current.result.heart_disease.risk_level}</div>
+                        <div class="compare-metric"><strong>Score:</strong> ${current.result.overall_score}/100</div>
+                    `}
+                </div>
+                <div class="compare-card">
+                    <h4>Comparing With</h4>
+                    <div class="compare-metric"><strong>Date:</strong> ${formatDateTime(compare.date_formatted)}</div>
+                    ${compare.type === 'lung_xray' ? `
+                        <div class="compare-image">${compare.image_base64 ? `<img src="data:image/png;base64,${compare.image_base64}" alt="X-Ray">` : '<i class="icofont-x-ray" style="font-size: 48px;"></i>'}</div>
+                        <div class="compare-metric"><strong>Prediction:</strong> ${compare.result.prediction}</div>
+                        <div class="compare-metric"><strong>Confidence:</strong> ${compare.result.confidence}%</div>
+                        <div class="compare-metric"><strong>Risk:</strong> ${compare.result.risk_level}</div>
+                    ` : `
+                        <div class="compare-metric"><strong>Diabetes:</strong> ${compare.result.diabetes.risk_level}</div>
+                        <div class="compare-metric"><strong>BP:</strong> ${compare.result.hypertension.risk_level}</div>
+                        <div class="compare-metric"><strong>Heart:</strong> ${compare.result.heart_disease.risk_level}</div>
+                        <div class="compare-metric"><strong>Score:</strong> ${compare.result.overall_score}/100</div>
+                    `}
+                </div>
+            </div>
+        `;
+    }
+    
+    function downloadPDF() {
+    // Create a new div with all content we want in PDF
+    const pdfContent = document.createElement('div');
+    pdfContent.style.padding = '30px';
+    pdfContent.style.backgroundColor = 'white';
+    pdfContent.style.fontFamily = 'sans-serif';
+    
+    // Get current prediction data
+    if (!currentPrediction) return;
+    
+    // Build PDF content manually
+    let html = `
+        <div style="text-align: center; margin-bottom: 20px;">
+            <h1 style="color: #13c5dd;">CureWise Health Report</h1>
+            <p style="color: #64748b;">${formatDateTime(currentPrediction.date_formatted)}</p>
+        </div>
+    `;
+    
+    if (currentPrediction.type === 'lung_xray') {
+        // Add image if exists
+        if (currentPrediction.image_base64) {
+            html += `
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <img src="data:image/png;base64,${currentPrediction.image_base64}" style="max-width: 100%; max-height: 200px; border-radius: 12px; border: 1px solid #ddd;">
+                </div>
+            `;
+        }
+        
+        // Add prediction results
+        html += `
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px;">
+                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 12px; color: #64748b;">PREDICTION</div>
+                    <div style="font-size: 24px; font-weight: bold; color: #0F172A;">${currentPrediction.result.prediction}</div>
+                </div>
+                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 12px; color: #64748b;">CONFIDENCE</div>
+                    <div style="font-size: 24px; font-weight: bold; color: #0F172A;">${currentPrediction.result.confidence}%</div>
+                </div>
+                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 12px; color: #64748b;">RISK LEVEL</div>
+                    <div style="font-size: 24px; font-weight: bold; color: #0F172A;">${currentPrediction.result.risk_level}</div>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+                <h3 style="margin-bottom: 10px;">Probability Distribution</h3>
+                <div style="margin-bottom: 10px;">
+                    <div>Normal: ${currentPrediction.result.probabilities.Normal.toFixed(1)}%</div>
+                    <div style="background: #e2e8f0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #16a34a; width: ${currentPrediction.result.probabilities.Normal}%; height: 8px; border-radius: 4px;"></div></div>
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <div>Pneumonia: ${currentPrediction.result.probabilities.Pneumonia.toFixed(1)}%</div>
+                    <div style="background: #e2e8f0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #d97706; width: ${currentPrediction.result.probabilities.Pneumonia}%; height: 8px; border-radius: 4px;"></div></div>
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <div>COVID-19: ${currentPrediction.result.probabilities.COVID.toFixed(1)}%</div>
+                    <div style="background: #e2e8f0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #dc2626; width: ${currentPrediction.result.probabilities.COVID}%; height: 8px; border-radius: 4px;"></div></div>
+                </div>
+            </div>
+        `;
+    } else {
+        // Health Report
+        html += `
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 20px;">
+                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 12px; color: #64748b;">DIABETES RISK</div>
+                    <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.diabetes.risk_level}</div>
+                </div>
+                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 12px; color: #64748b;">CONFIDENCE</div>
+                    <div style="font-size: 24px; font-weight: bold;">${(currentPrediction.result.diabetes.confidence * 100).toFixed(1)}%</div>
+                </div>
+                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 12px; color: #64748b;">BP RISK</div>
+                    <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.hypertension.risk_level}</div>
+                </div>
+                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 12px; color: #64748b;">HEART RISK</div>
+                    <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.heart_disease.risk_level}</div>
+                </div>
+                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 12px; color: #64748b;">OVERALL SCORE</div>
+                    <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.overall_score}/100</div>
+                </div>
+                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 12px; color: #64748b;">STATUS</div>
+                    <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.overall_status}</div>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Add recommendations
+    html += `<div style="margin-top: 20px;"><h3>Recommendations</h3><div style="background: #f8fafc; padding: 15px; border-radius: 12px;">`;
+    
+    if (currentPrediction.type === 'lung_xray') {
+        html += `<p>${currentPrediction.result.message || 'Consult a healthcare professional for medical advice.'}</p>`;
+    } else {
+        currentPrediction.result.recommendations.slice(0, 4).forEach(rec => {
+            html += `<p style="margin-bottom: 8px;">✓ ${rec}</p>`;
+        });
+    }
+    
+    html += `</div></div><div style="margin-top: 20px; text-align: center; font-size: 12px; color: #94a3b8;">Generated by CureWise AI Health Platform</div>`;
+    
+    pdfContent.innerHTML = html;
+    
+    // Create temporary container
+    let tempContainer = document.createElement('div');
+    tempContainer.style.position = 'fixed';
+    tempContainer.style.left = '-9999px';
+    tempContainer.style.top = '0';
+    tempContainer.appendChild(pdfContent);
+    document.body.appendChild(tempContainer);
+    
+    // Generate PDF
+    let opt = {
+        margin: [0.5, 0.5, 0.5, 0.5],
+        filename: `curewise_report_${currentPrediction.date_formatted.replace(/[\s:]/g, '_')}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+    };
+    
+    html2pdf().set(opt).from(pdfContent).save()
+        .then(() => {
+            document.body.removeChild(tempContainer);
+        })
+        .catch(err => {
+            console.error('PDF error:', err);
+            document.body.removeChild(tempContainer);
+            alert('Error generating PDF');
+        });
+}
+    
+    function showToast(msg) {
+        let toast = document.createElement('div');
+        toast.textContent = msg;
+        toast.style.cssText = 'position:fixed; bottom:20px; right:20px; background:#13c5dd; color:white; padding:10px 20px; border-radius:40px; z-index:9999; animation:fadeOut 3s forwards;';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    function filterByType(type) {
+        document.querySelectorAll('.filter-tab').forEach(tab => { if (tab.dataset.filter === type || (type === 'all' && tab.dataset.filter === 'all')) tab.click(); });
+    }
+    
+    function clearFilters() {
+        document.querySelector('.filter-tab[data-filter="all"]').click();
+        document.getElementById('riskFilter').value = 'all';
+        document.getElementById('searchInput').value = '';
+        applyFilters();
+    }
+    
+    function applyFilters() {
+        let activeFilter = document.querySelector('.filter-tab.active').dataset.filter;
+        let riskFilter = document.getElementById('riskFilter').value;
+        let searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        document.querySelectorAll('.table-row').forEach(row => {
+            let type = row.dataset.type, risk = row.dataset.risk, date = row.querySelector('div:first-child').textContent.toLowerCase(), isBookmarked = bookmarks[row.dataset.id];
             let show = true;
-            
+            if (activeFilter === 'lung_xray' && type !== 'lung_xray') show = false;
+            if (activeFilter === 'complete_health_report' && type !== 'complete_health_report') show = false;
+            if (activeFilter === 'bookmarked' && !isBookmarked) show = false;
             if (riskFilter !== 'all' && risk !== riskFilter) show = false;
             if (searchTerm && !date.includes(searchTerm)) show = false;
-            
             row.style.display = show ? 'grid' : 'none';
         });
     }
     
-    // View prediction function
-    function viewPrediction(predictionId, predictionData) {
-        // You can store in session and redirect to detail page
-        console.log('Viewing prediction:', predictionId, predictionData);
-        alert('Viewing prediction from: ' + predictionData.date_formatted);
-        
-        // Later you can redirect to a detail page
-        // window.location.href = '/prediction/' + predictionId;
-    }
+    function closeModal() { document.getElementById('detailModal').style.display = 'none'; }
+    function closeCompareModal() { document.getElementById('compareModal').style.display = 'none'; }
+    
+    document.querySelectorAll('.filter-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+            applyFilters();
+        });
+    });
+    document.getElementById('riskFilter').addEventListener('change', applyFilters);
+    document.getElementById('searchInput').addEventListener('keyup', applyFilters);
+    
+    predictionsData.forEach(p => {
+        let row = document.querySelector(`.table-row[data-id="${p.id}"]`);
+        let starIcon = row?.querySelector('.bookmark-icon');
+        if (bookmarks[p.id]) { row?.classList.add('bookmarked'); starIcon?.classList.add('bookmarked'); }
+    });
+    updateBookmarkCount();
+    
+    let style = document.createElement('style');
+    style.textContent = `@keyframes fadeOut { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }`;
+    document.head.appendChild(style);
+    
+    document.getElementById('detailModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+    document.getElementById('compareModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeCompareModal(); });
 </script>
 
 </body>
