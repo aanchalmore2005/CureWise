@@ -5,12 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CureWise - Health Profile</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='plugins/bootstrap/css/bootstrap.min.css') }}">
-    <!-- Icon Fonts -->
     <link rel="stylesheet" href="{{ url_for('static', filename='plugins/icofont/icofont.min.css') }}">
     <style>
-        /* Using your EXACT theme colors from style.css */
         :root {
             --primary: #13c5dd;
             --primary-dark: #0fa3b8;
@@ -25,14 +22,14 @@
         }
 
         .profile-container {
-            max-width: 900px;
+            max-width: 1000px;
             margin: 50px auto;
             padding: 20px;
         }
         
         .profile-header {
             background: var(--white);
-            border-radius: 20px;
+            border-radius: 24px;
             padding: 30px;
             margin-bottom: 30px;
             box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
@@ -62,6 +59,13 @@
             margin: 0 auto 20px;
             border: 4px solid var(--white);
             box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .profile-avatar:hover {
+            transform: scale(1.02);
         }
         
         .profile-avatar i {
@@ -74,6 +78,26 @@
             height: 100%;
             border-radius: 50%;
             object-fit: cover;
+        }
+        
+        .avatar-overlay {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: var(--primary);
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid white;
+            cursor: pointer;
+        }
+        
+        .avatar-overlay i {
+            font-size: 16px;
+            color: white;
         }
         
         .profile-name {
@@ -99,14 +123,58 @@
             margin-right: 5px;
         }
         
+        /* Tabs */
+        .profile-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--gray-200);
+            padding-bottom: 10px;
+        }
+        
+        .profile-tab {
+            padding: 10px 24px;
+            background: transparent;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--gray-600);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 40px;
+        }
+        
+        .profile-tab:hover {
+            color: var(--primary);
+        }
+        
+        .profile-tab.active {
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
         .profile-section {
             background: var(--white);
             border-radius: 20px;
             padding: 30px;
-            margin-bottom: 30px;
+            margin-bottom: 0;
             box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
             border: 1px solid var(--gray-200);
-            position: relative;
         }
         
         .profile-section h3 {
@@ -210,6 +278,7 @@
             display: flex;
             justify-content: flex-end;
             margin-bottom: 20px;
+            gap: 12px;
         }
         
         .btn-edit {
@@ -220,6 +289,7 @@
             border-radius: 50px;
             font-weight: 500;
             transition: all 0.3s ease;
+            cursor: pointer;
         }
         
         .btn-edit:hover {
@@ -236,11 +306,24 @@
             border-radius: 50px;
             font-weight: 500;
             transition: all 0.3s ease;
+            cursor: pointer;
         }
         
         .btn-save:hover {
             transform: translateY(-2px);
             box-shadow: 0 20px 40px -12px rgba(19, 197, 221, 0.3);
+        }
+        
+        .btn-danger {
+            background: #fee2e2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+        
+        .btn-danger:hover {
+            background: #dc2626;
+            color: white;
+            border-color: #dc2626;
         }
         
         .progress-bar {
@@ -257,27 +340,6 @@
             background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
             border-radius: 4px;
             transition: width 0.3s ease;
-        }
-        
-        .photo-upload {
-            text-align: center;
-            margin-top: 10px;
-        }
-        
-        .photo-upload-btn {
-            display: inline-block;
-            padding: 8px 20px;
-            background: rgba(19, 197, 221, 0.1);
-            color: #13c5dd;
-            border-radius: 50px;
-            font-size: 14px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        
-        .photo-upload-btn:hover {
-            background: #13c5dd;
-            color: var(--white);
         }
         
         .photo-upload input {
@@ -300,53 +362,107 @@
             border-color: #13c5dd;
         }
         
-        .badge {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 50px;
-            font-size: 12px;
-            font-weight: 500;
+        /* Health Summary Cards */
+        .health-summary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
         }
         
-        .badge-success {
-            background: #c6f6d5;
-            color: #22543d;
-        }
-        
-        .badge-warning {
-            background: #feebc8;
-            color: #744210;
-        }
-        
-        .info-box {
-            margin-top: 20px;
+        .summary-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+            border-radius: 16px;
             padding: 15px;
-            background: rgba(19, 197, 221, 0.1);
-            border: 1px solid #13c5dd;
-            border-radius: 10px;
-            color: #0fa3b8;
+            text-align: center;
+            border: 1px solid var(--gray-200);
         }
         
-        /* Responsive */
+        .summary-card i {
+            font-size: 28px;
+            color: #13c5dd;
+            margin-bottom: 8px;
+        }
+        
+        .summary-card .value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+        
+        .summary-card .label {
+            font-size: 12px;
+            color: var(--gray-600);
+        }
+        
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            max-width: 400px;
+            width: 90%;
+            padding: 0;
+            animation: modalSlideIn 0.3s ease;
+        }
+        
+        @keyframes modalSlideIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .modal-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid var(--gray-200);
+        }
+        
+        .modal-body {
+            padding: 25px;
+        }
+        
+        .modal-footer {
+            padding: 20px 25px;
+            border-top: 1px solid var(--gray-200);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+        
         @media (max-width: 768px) {
             .info-grid {
                 grid-template-columns: 1fr;
             }
-            
             .checkbox-group {
                 grid-template-columns: 1fr;
             }
-            
             .profile-meta span {
                 display: block;
                 margin: 5px 0;
+            }
+            .health-summary {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .profile-tabs {
+                justify-content: center;
             }
         }
     </style>
 </head>
 <body>
 
-<!-- Modern Header Start (same as your other pages) -->
 <header class="modern-header">
   <div class="top-bar">
     <div class="container">
@@ -372,11 +488,9 @@
       <a class="navbar-brand" href="{{ url_for('home') }}">
         <span class="brand-text">CURE<span class="text-accent">WISE</span></span>
       </a>
-      
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
         <span class="icofont-navigation-menu"></span>
       </button>
-      
       <div class="collapse navbar-collapse" id="navbarMain">
         <ul class="navbar-nav ms-auto">
           <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
@@ -384,9 +498,7 @@
           <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
           <li class="nav-item"><a class="nav-link active" href="{{ url_for('profile') }}">Profile</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
-<li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
-          
-          <!-- User Dropdown -->
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
               <i class="icofont-user"></i> {{ session.user_name or 'User' }}
@@ -394,6 +506,7 @@
             <ul class="dropdown-menu dropdown-menu-end">
               <li><a class="dropdown-item" href="{{ url_for('dashboard') }}">Dashboard</a></li>
               <li><a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('history') }}">History</a></li>
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li>
             </ul>
@@ -404,23 +517,22 @@
   </nav>
 </header>
 
-<!-- Profile Content -->
 <div class="profile-container">
     <!-- Profile Header Card -->
     <div class="profile-header">
         <div class="row align-items-center">
             <div class="col-md-3 text-center">
-                <div class="profile-avatar">
+                <div class="profile-avatar" onclick="document.getElementById('photoUpload').click()">
                     {% if user.photo %}
                         <img src="{{ user.photo }}" alt="Profile" class="profile-avatar-img">
                     {% else %}
                         <i class="icofont-user-alt-7"></i>
                     {% endif %}
+                    <div class="avatar-overlay">
+                        <i class="icofont-camera"></i>
+                    </div>
                 </div>
                 <div class="photo-upload">
-                    <label for="photoUpload" class="photo-upload-btn">
-                        <i class="icofont-camera"></i> Change Photo
-                    </label>
                     <input type="file" id="photoUpload" accept="image/*">
                 </div>
             </div>
@@ -431,7 +543,6 @@
                     <span><i class="icofont-calendar"></i> Member since {{ user.created_at.strftime('%B %Y') if user.created_at else 'March 2025' }}</span>
                 </div>
                 
-                <!-- Profile Completion Progress -->
                 {% set profile_completion = 0 %}
                 {% if user.dob %} {% set profile_completion = profile_completion + 12.5 %} {% endif %}
                 {% if user.gender %} {% set profile_completion = profile_completion + 12.5 %} {% endif %}
@@ -450,6 +561,39 @@
         </div>
     </div>
     
+    <!-- Health Summary Cards -->
+    <div class="health-summary">
+        <div class="summary-card">
+            <i class="icofont-chart-line"></i>
+            <div class="value">{{ predictions_count|default(0) }}</div>
+            <div class="label">Total Predictions</div>
+        </div>
+        <div class="summary-card">
+            <i class="icofont-heart-beat-alt"></i>
+            <div class="value">{{ user.bmi or '--' }}</div>
+            <div class="label">BMI</div>
+        </div>
+        <div class="summary-card">
+            <i class="icofont-blood-drop"></i>
+            <div class="value">{{ user.blood_sugar or '--' }}</div>
+            <div class="label">Blood Sugar</div>
+        </div>
+        <div class="summary-card">
+            <i class="icofont-heart"></i>
+            <div class="value">{{ user.bp_systolic or '--' }}/{{ user.bp_diastolic or '--' }}</div>
+            <div class="label">Blood Pressure</div>
+        </div>
+    </div>
+    
+    <!-- Tabs -->
+    <div class="profile-tabs">
+        <button class="profile-tab active" data-tab="personal">Personal Info</button>
+        <button class="profile-tab" data-tab="medical">Medical & Health</button>
+        <button class="profile-tab" data-tab="lifestyle">Lifestyle</button>
+        <button class="profile-tab" data-tab="emergency">Emergency</button>
+        <button class="profile-tab" data-tab="account">Account</button>
+    </div>
+    
     <!-- Edit/Save Toggle -->
     <div class="edit-toggle">
         <button id="editBtn" class="btn-edit" onclick="toggleEdit()">
@@ -462,235 +606,243 @@
     
     <!-- Profile Form -->
     <form id="profileForm" method="POST" action="{{ url_for('profile') }}" class="readonly-mode">
-        <!-- Personal Information Section -->
-        <div class="profile-section">
-            <h3><i class="icofont-user"></i> Personal Information</h3>
-            <div class="info-grid">
-                <div class="form-group">
-                    <label>Full Name</label>
-                    <input type="text" name="name" value="{{ user.name or session.user_name }}">
-                </div>
-                
-                <div class="form-group">
-                    <label>Email Address</label>
-                    <input type="email" value="{{ user.email or session.user_email }}" disabled>
-                </div>
-                
-                <div class="form-group">
-                    <label>Date of Birth</label>
-                    <input type="date" name="dob" value="{{ user.dob }}">
-                </div>
-                
-                <div class="form-group">
-                    <label>Age</label>
-                    <input type="text" value="{{ age or 'Not calculated' }} years" disabled>
-                </div>
-                
-                <div class="form-group">
-                    <label>Gender</label>
-                    <select name="gender">
-                        <option value="male" {% if user.gender == 'male' %}selected{% endif %}>Male</option>
-                        <option value="female" {% if user.gender == 'female' %}selected{% endif %}>Female</option>
-                        <option value="other" {% if user.gender == 'other' %}selected{% endif %}>Other</option>
-                        <option value="prefer-not" {% if user.gender == 'prefer-not' %}selected{% endif %}>Prefer not to say</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label>Blood Group</label>
-                    <select name="blood_group">
-                        <option value="">Select Blood Group</option>
-                        <option value="A+" {% if user.blood_group == 'A+' %}selected{% endif %}>A+</option>
-                        <option value="A-" {% if user.blood_group == 'A-' %}selected{% endif %}>A-</option>
-                        <option value="B+" {% if user.blood_group == 'B+' %}selected{% endif %}>B+</option>
-                        <option value="B-" {% if user.blood_group == 'B-' %}selected{% endif %}>B-</option>
-                        <option value="AB+" {% if user.blood_group == 'AB+' %}selected{% endif %}>AB+</option>
-                        <option value="AB-" {% if user.blood_group == 'AB-' %}selected{% endif %}>AB-</option>
-                        <option value="O+" {% if user.blood_group == 'O+' %}selected{% endif %}>O+</option>
-                        <option value="O-" {% if user.blood_group == 'O-' %}selected{% endif %}>O-</option>
-                        <option value="unknown" {% if user.blood_group == 'unknown' %}selected{% endif %}>Unknown</option>
-                    </select>
+        
+        <!-- Tab 1: Personal Information -->
+        <div id="tab-personal" class="tab-content active">
+            <div class="profile-section">
+                <h3><i class="icofont-user"></i> Personal Information</h3>
+                <div class="info-grid">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" name="name" value="{{ user.name or session.user_name }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" value="{{ user.email or session.user_email }}" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>Date of Birth</label>
+                        <input type="date" name="dob" value="{{ user.dob }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Age</label>
+                        <input type="text" value="{{ age or 'Not calculated' }} years" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>Gender</label>
+                        <select name="gender">
+                            <option value="male" {% if user.gender == 'male' %}selected{% endif %}>Male</option>
+                            <option value="female" {% if user.gender == 'female' %}selected{% endif %}>Female</option>
+                            <option value="other" {% if user.gender == 'other' %}selected{% endif %}>Other</option>
+                            <option value="prefer-not" {% if user.gender == 'prefer-not' %}selected{% endif %}>Prefer not to say</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Blood Group</label>
+                        <select name="blood_group">
+                            <option value="">Select Blood Group</option>
+                            <option value="A+" {% if user.blood_group == 'A+' %}selected{% endif %}>A+</option>
+                            <option value="A-" {% if user.blood_group == 'A-' %}selected{% endif %}>A-</option>
+                            <option value="B+" {% if user.blood_group == 'B+' %}selected{% endif %}>B+</option>
+                            <option value="B-" {% if user.blood_group == 'B-' %}selected{% endif %}>B-</option>
+                            <option value="AB+" {% if user.blood_group == 'AB+' %}selected{% endif %}>AB+</option>
+                            <option value="AB-" {% if user.blood_group == 'AB-' %}selected{% endif %}>AB-</option>
+                            <option value="O+" {% if user.blood_group == 'O+' %}selected{% endif %}>O+</option>
+                            <option value="O-" {% if user.blood_group == 'O-' %}selected{% endif %}>O-</option>
+                            <option value="unknown" {% if user.blood_group == 'unknown' %}selected{% endif %}>Unknown</option>
+                        </select>
+                    </div>
                 </div>
             </div>
         </div>
         
-        <!-- Body Measurements Section -->
-        <div class="profile-section">
-            <h3><i class="icofont-ruler"></i> Body Measurements</h3>
-            <div class="info-grid">
-                <div class="form-group">
-                    <label>Height (cm)</label>
-                    <input type="number" name="height" value="{{ user.height }}" step="0.1" placeholder="175">
+        <!-- Tab 2: Medical & Health -->
+        <div id="tab-medical" class="tab-content">
+            <div class="profile-section">
+                <h3><i class="icofont-heart-beat-alt"></i> Body Measurements</h3>
+                <div class="info-grid">
+                    <div class="form-group">
+                        <label>Height (cm)</label>
+                        <input type="number" name="height" value="{{ user.height }}" step="0.1" placeholder="175">
+                    </div>
+                    <div class="form-group">
+                        <label>Weight (kg)</label>
+                        <input type="number" name="weight" value="{{ user.weight }}" step="0.1" placeholder="70">
+                    </div>
+                    <div class="form-group">
+                        <label>BMI</label>
+                        {% if user.bmi %}
+                            <input type="text" value="{{ user.bmi }}" disabled>
+                        {% elif user.height and user.weight %}
+                            {% set bmi = (user.weight / ((user.height/100) ** 2))|round(1) %}
+                            <input type="text" value="{{ bmi }} (Calculated)" disabled>
+                        {% else %}
+                            <input type="text" value="Enter height & weight" disabled>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label>Last Updated</label>
+                        <input type="text" value="{{ user.profile_updated.strftime('%d %B %Y') if user.profile_updated else 'Not updated' }}" disabled>
+                    </div>
                 </div>
-                
-                <div class="form-group">
-                    <label>Weight (kg)</label>
-                    <input type="number" name="weight" value="{{ user.weight }}" step="0.1" placeholder="70">
+            </div>
+            
+            <div class="profile-section" style="margin-top: 20px;">
+                <h3><i class="icofont-stethoscope"></i> Medical Information</h3>
+                <div class="info-grid">
+                    <div class="form-group">
+                        <label>Systolic BP (mmHg)</label>
+                        <input type="number" name="bp_systolic" value="{{ user.bp_systolic }}" placeholder="120">
+                    </div>
+                    <div class="form-group">
+                        <label>Diastolic BP (mmHg)</label>
+                        <input type="number" name="bp_diastolic" value="{{ user.bp_diastolic }}" placeholder="80">
+                    </div>
+                    <div class="form-group">
+                        <label>Blood Sugar (mg/dL)</label>
+                        <input type="number" name="blood_sugar" value="{{ user.blood_sugar }}" step="0.1" placeholder="95">
+                    </div>
+                    <div class="form-group">
+                        <label>Cholesterol (mg/dL)</label>
+                        <input type="number" name="cholesterol" value="{{ user.cholesterol }}" step="0.1" placeholder="180">
+                    </div>
                 </div>
-                
-                <div class="form-group">
-                    <label>BMI</label>
-                    {% if user.bmi %}
-                        <input type="text" value="{{ user.bmi }}" disabled>
-                    {% elif user.height and user.weight %}
-                        {% set bmi = (user.weight / ((user.height/100) ** 2))|round(1) %}
-                        <input type="text" value="{{ bmi }} (Calculated)" disabled>
+            </div>
+            
+            <div class="profile-section" style="margin-top: 20px;">
+                <h3><i class="icofont-doctor"></i> Pre-existing Conditions</h3>
+                <div class="mb-3">
+                    {% if user.conditions %}
+                        {% for condition in user.conditions %}
+                            <span class="condition-tag">{{ condition|replace('_', ' ')|title }}</span>
+                        {% endfor %}
                     {% else %}
-                        <input type="text" value="Enter height & weight" disabled>
+                        <span class="condition-tag">None reported</span>
                     {% endif %}
                 </div>
-                
-                <div class="form-group">
-                    <label>Last Updated</label>
-                    <input type="text" value="{{ user.profile_updated.strftime('%d %B %Y') if user.profile_updated else 'Not updated' }}" disabled>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" name="conditions" value="diabetes" {% if user.conditions and 'diabetes' in user.conditions %}checked{% endif %}> Diabetes</label>
+                    <label><input type="checkbox" name="conditions" value="hypertension" {% if user.conditions and 'hypertension' in user.conditions %}checked{% endif %}> Hypertension</label>
+                    <label><input type="checkbox" name="conditions" value="heart_disease" {% if user.conditions and 'heart_disease' in user.conditions %}checked{% endif %}> Heart Disease</label>
+                    <label><input type="checkbox" name="conditions" value="asthma" {% if user.conditions and 'asthma' in user.conditions %}checked{% endif %}> Asthma</label>
+                    <label><input type="checkbox" name="conditions" value="thyroid" {% if user.conditions and 'thyroid' in user.conditions %}checked{% endif %}> Thyroid</label>
+                    <label><input type="checkbox" name="conditions" value="arthritis" {% if user.conditions and 'arthritis' in user.conditions %}checked{% endif %}> Arthritis</label>
                 </div>
             </div>
         </div>
         
-        <!-- Medical Information Section -->
-        <div class="profile-section">
-            <h3><i class="icofont-heart-beat-alt"></i> Medical Information</h3>
-            <div class="info-grid">
-                <div class="form-group">
-                    <label>Systolic BP (mmHg)</label>
-                    <input type="number" name="bp_systolic" value="{{ user.bp_systolic }}" placeholder="120">
-                </div>
-                
-                <div class="form-group">
-                    <label>Diastolic BP (mmHg)</label>
-                    <input type="number" name="bp_diastolic" value="{{ user.bp_diastolic }}" placeholder="80">
-                </div>
-                
-                <div class="form-group">
-                    <label>Blood Sugar (mg/dL)</label>
-                    <input type="number" name="blood_sugar" value="{{ user.blood_sugar }}" step="0.1" placeholder="95">
-                </div>
-                
-                <div class="form-group">
-                    <label>Cholesterol (mg/dL)</label>
-                    <input type="number" name="cholesterol" value="{{ user.cholesterol }}" step="0.1" placeholder="180">
-                </div>
-            </div>
-        </div>
-        
-        <!-- Pre-existing Conditions Section -->
-        <div class="profile-section">
-            <h3><i class="icofont-doctor"></i> Pre-existing Conditions</h3>
-            
-            <!-- Display existing conditions as tags -->
-            <div class="mb-3">
-                {% if user.conditions %}
-                    {% for condition in user.conditions %}
-                        <span class="condition-tag">{{ condition|replace('_', ' ')|title }}</span>
-                    {% endfor %}
-                {% else %}
-                    <span class="condition-tag">None reported</span>
-                {% endif %}
-            </div>
-            
-            <div class="checkbox-group">
-                <label>
-                    <input type="checkbox" name="conditions" value="diabetes" 
-                        {% if user.conditions and 'diabetes' in user.conditions %}checked{% endif %}>
-                    Diabetes
-                </label>
-                <label>
-                    <input type="checkbox" name="conditions" value="hypertension"
-                        {% if user.conditions and 'hypertension' in user.conditions %}checked{% endif %}>
-                    Hypertension
-                </label>
-                <label>
-                    <input type="checkbox" name="conditions" value="heart_disease"
-                        {% if user.conditions and 'heart_disease' in user.conditions %}checked{% endif %}>
-                    Heart Disease
-                </label>
-                <label>
-                    <input type="checkbox" name="conditions" value="asthma"
-                        {% if user.conditions and 'asthma' in user.conditions %}checked{% endif %}>
-                    Asthma
-                </label>
-                <label>
-                    <input type="checkbox" name="conditions" value="thyroid"
-                        {% if user.conditions and 'thyroid' in user.conditions %}checked{% endif %}>
-                    Thyroid
-                </label>
-                <label>
-                    <input type="checkbox" name="conditions" value="arthritis"
-                        {% if user.conditions and 'arthritis' in user.conditions %}checked{% endif %}>
-                    Arthritis
-                </label>
-            </div>
-        </div>
-        
-        <!-- Lifestyle Factors Section -->
-        <div class="profile-section">
-            <h3><i class="icofont-lifestyle"></i> Lifestyle Factors</h3>
-            <div class="info-grid">
-                <div class="form-group">
-                    <label>Smoking</label>
-                    <select name="smoking">
-                        <option value="">Select</option>
-                        <option value="never" {% if user.smoking == 'never' %}selected{% endif %}>Never smoked</option>
-                        <option value="former" {% if user.smoking == 'former' %}selected{% endif %}>Former smoker</option>
-                        <option value="current" {% if user.smoking == 'current' %}selected{% endif %}>Current smoker</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label>Alcohol</label>
-                    <select name="alcohol">
-                        <option value="">Select</option>
-                        <option value="never" {% if user.alcohol == 'never' %}selected{% endif %}>Never</option>
-                        <option value="occasional" {% if user.alcohol == 'occasional' %}selected{% endif %}>Occasionally</option>
-                        <option value="regular" {% if user.alcohol == 'regular' %}selected{% endif %}>Regularly</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label>Exercise</label>
-                    <select name="exercise">
-                        <option value="">Select</option>
-                        <option value="daily" {% if user.exercise == 'daily' %}selected{% endif %}>Daily</option>
-                        <option value="weekly" {% if user.exercise == 'weekly' %}selected{% endif %}>Weekly</option>
-                        <option value="rarely" {% if user.exercise == 'rarely' %}selected{% endif %}>Rarely</option>
-                        <option value="never" {% if user.exercise == 'never' %}selected{% endif %}>Never</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label>Sleep (hours/night)</label>
-                    <input type="number" name="sleep" value="{{ user.sleep }}" step="0.5" min="0" max="24" placeholder="7-9">
+        <!-- Tab 3: Lifestyle -->
+        <div id="tab-lifestyle" class="tab-content">
+            <div class="profile-section">
+                <h3><i class="icofont-lifestyle"></i> Lifestyle Factors</h3>
+                <div class="info-grid">
+                    <div class="form-group">
+                        <label>Smoking</label>
+                        <select name="smoking">
+                            <option value="">Select</option>
+                            <option value="never" {% if user.smoking == 'never' %}selected{% endif %}>Never smoked</option>
+                            <option value="former" {% if user.smoking == 'former' %}selected{% endif %}>Former smoker</option>
+                            <option value="current" {% if user.smoking == 'current' %}selected{% endif %}>Current smoker</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Alcohol</label>
+                        <select name="alcohol">
+                            <option value="">Select</option>
+                            <option value="never" {% if user.alcohol == 'never' %}selected{% endif %}>Never</option>
+                            <option value="occasional" {% if user.alcohol == 'occasional' %}selected{% endif %}>Occasionally</option>
+                            <option value="regular" {% if user.alcohol == 'regular' %}selected{% endif %}>Regularly</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Exercise</label>
+                        <select name="exercise">
+                            <option value="">Select</option>
+                            <option value="daily" {% if user.exercise == 'daily' %}selected{% endif %}>Daily</option>
+                            <option value="weekly" {% if user.exercise == 'weekly' %}selected{% endif %}>Weekly</option>
+                            <option value="rarely" {% if user.exercise == 'rarely' %}selected{% endif %}>Rarely</option>
+                            <option value="never" {% if user.exercise == 'never' %}selected{% endif %}>Never</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Sleep (hours/night)</label>
+                        <input type="number" name="sleep" value="{{ user.sleep }}" step="0.5" min="0" max="24" placeholder="7-9">
+                    </div>
                 </div>
             </div>
         </div>
         
-        <!-- Emergency Contact Section -->
-        <div class="profile-section">
-            <h3><i class="icofont-phone"></i> Emergency Contact</h3>
-            <div class="info-grid">
-                <div class="form-group">
-                    <label>Contact Name</label>
-                    <input type="text" name="emergency_name" value="{{ user.emergency_name }}" placeholder="Full name">
-                </div>
-                
-                <div class="form-group">
-                    <label>Relationship</label>
-                    <input type="text" name="emergency_relation" value="{{ user.emergency_relation }}" placeholder="Spouse, Parent, etc.">
-                </div>
-                
-                <div class="form-group">
-                    <label>Phone Number</label>
-                    <input type="tel" name="emergency_phone" value="{{ user.emergency_phone }}" placeholder="+1 234 567 8900">
+        <!-- Tab 4: Emergency Contact -->
+        <div id="tab-emergency" class="tab-content">
+            <div class="profile-section">
+                <h3><i class="icofont-phone"></i> Emergency Contact</h3>
+                <div class="info-grid">
+                    <div class="form-group">
+                        <label>Contact Name</label>
+                        <input type="text" name="emergency_name" value="{{ user.emergency_name }}" placeholder="Full name">
+                    </div>
+                    <div class="form-group">
+                        <label>Relationship</label>
+                        <input type="text" name="emergency_relation" value="{{ user.emergency_relation }}" placeholder="Spouse, Parent, etc.">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="tel" name="emergency_phone" value="{{ user.emergency_phone }}" placeholder="+1 234 567 8900">
+                    </div>
                 </div>
             </div>
         </div>
         
-        <!-- Hidden submit button for form submission -->
+        <!-- Tab 5: Account Settings -->
+        <div id="tab-account" class="tab-content">
+            <div class="profile-section">
+                <h3><i class="icofont-ui-settings"></i> Account Settings</h3>
+                <div class="info-grid">
+                    <div class="form-group">
+                        <label>Account Status</label>
+                        <input type="text" value="Active" disabled style="color: #16a34a;">
+                    </div>
+                    <div class="form-group">
+                        <label>Member Since</label>
+                        <input type="text" value="{{ user.created_at.strftime('%B %d, %Y') if user.created_at else 'March 2025' }}" disabled>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 25px; padding: 20px; background: #fee2e2; border-radius: 16px; border: 1px solid #fecaca;">
+                    <h4 style="color: #dc2626; margin-bottom: 10px;"><i class="icofont-warning"></i> Danger Zone</h4>
+                    <p style="font-size: 14px; color: #7f1d1d; margin-bottom: 15px;">Once you delete your account, all your data including predictions and profile information will be permanently removed.</p>
+                    <button type="button" class="btn-edit btn-danger" onclick="showDeleteModal()" style="background: #dc2626; color: white; border: none;">
+                        <i class="icofont-ui-delete"></i> Delete Account
+                    </button>
+                </div>
+            </div>
+        </div>
+        
         <button type="submit" id="submitForm" style="display: none;">Submit</button>
     </form>
 </div>
 
-<!-- Modern Footer -->
+<!-- Delete Account Modal -->
+<div id="deleteModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 style="color: #dc2626;"><i class="icofont-warning"></i> Delete Account</h3>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete your account?</p>
+            <p style="color: #64748b; font-size: 14px; margin-top: 10px;">This action cannot be undone. All your predictions and profile data will be permanently removed.</p>
+            <div class="form-group" style="margin-top: 20px;">
+                <label>Type "DELETE" to confirm:</label>
+                <input type="text" id="deleteConfirm" placeholder="DELETE" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-edit" onclick="closeDeleteModal()">Cancel</button>
+            <button class="btn-edit btn-danger" onclick="confirmDelete()" style="background: #dc2626; color: white;">Delete Permanently</button>
+        </div>
+    </div>
+</div>
+
 <footer class="modern-footer">
     <div class="container">
         <div class="row">
@@ -700,18 +852,16 @@
                     <p>AI-powered disease prediction system for early detection and better health outcomes.</p>
                 </div>
             </div>
-            
             <div class="col-lg-2 col-md-6">
                 <div class="footer-widget">
                     <h4>Predict</h4>
                     <ul>
-                        <li><a href="#">Lung X-Ray</a></li>
-                        <li><a href="#">Health Report</a></li>
+                        <li><a href="{{ url_for('lung_analysis') }}">Lung X-Ray</a></li>
+                        <li><a href="{{ url_for('health_report') }}">Health Report</a></li>
                         <li><a href="{{ url_for('history') }}">My History</a></li>
                     </ul>
                 </div>
             </div>
-            
             <div class="col-lg-2 col-md-6">
                 <div class="footer-widget">
                     <h4>Support</h4>
@@ -721,7 +871,6 @@
                     </ul>
                 </div>
             </div>
-            
             <div class="col-lg-4">
                 <div class="footer-widget">
                     <h4>Get in Touch</h4>
@@ -732,7 +881,6 @@
                 </div>
             </div>
         </div>
-        
         <div class="footer-bottom">
             <div class="row">
                 <div class="col-lg-12 text-center">
@@ -743,12 +891,25 @@
     </div>
 </footer>
 
-<!-- Scripts -->
 <script src="{{ url_for('static', filename='plugins/jquery/jquery.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-    // Toggle between read-only and edit mode
+    // Tab switching
+    document.querySelectorAll('.profile-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.profile-tab').forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+            
+            const tabId = this.dataset.tab;
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+        });
+    });
+    
+    // Toggle edit mode
     function toggleEdit() {
         const form = document.getElementById('profileForm');
         const editBtn = document.getElementById('editBtn');
@@ -761,38 +922,80 @@
         saveBtn.style.display = 'inline-block';
     }
     
-    // Save profile changes
-    function saveProfile() {
-        document.getElementById('submitForm').click();
+    // Save profile and stay on same tab
+function saveProfile() {
+    // Get current active tab before saving
+    const activeTab = document.querySelector('.profile-tab.active').dataset.tab;
+    
+    // Submit the form
+    document.getElementById('submitForm').click();
+    
+    // After page reload, return to the same tab
+    // Store in sessionStorage before page unload
+    sessionStorage.setItem('activeTab', activeTab);
+}
+
+// On page load, restore the last active tab
+document.addEventListener('DOMContentLoaded', function() {
+    const savedTab = sessionStorage.getItem('activeTab');
+    if (savedTab) {
+        // Trigger click on the saved tab
+        const tabToActivate = document.querySelector(`.profile-tab[data-tab="${savedTab}"]`);
+        if (tabToActivate) {
+            tabToActivate.click();
+        }
+        sessionStorage.removeItem('activeTab');
+    }
+});
+    
+    // Delete account modal
+    function showDeleteModal() {
+        document.getElementById('deleteModal').style.display = 'flex';
     }
     
-    // Handle photo upload (placeholder - will need backend)
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').style.display = 'none';
+        document.getElementById('deleteConfirm').value = '';
+    }
+    
+    function confirmDelete() {
+        const confirmText = document.getElementById('deleteConfirm').value;
+        if (confirmText === 'DELETE') {
+            window.location.href = '/delete-account';
+        } else {
+            alert('Please type "DELETE" to confirm account deletion');
+        }
+    }
+    
+    // Photo upload
     document.getElementById('photoUpload')?.addEventListener('change', function(e) {
         if (e.target.files.length > 0) {
             alert('Photo upload will be implemented with Firebase Storage');
-            // You'll add actual upload code here later
         }
     });
     
-    // Auto-calculate BMI when height/weight changes (in edit mode)
+    // BMI calculation
     const heightInput = document.querySelector('input[name="height"]');
     const weightInput = document.querySelector('input[name="weight"]');
+    
+    function calculateBMI() {
+        const height = parseFloat(heightInput?.value);
+        const weight = parseFloat(weightInput?.value);
+        if (height && weight && height > 0 && weight > 0) {
+            const bmi = (weight / ((height/100) ** 2)).toFixed(1);
+            console.log('BMI:', bmi);
+        }
+    }
     
     if (heightInput && weightInput) {
         heightInput.addEventListener('input', calculateBMI);
         weightInput.addEventListener('input', calculateBMI);
     }
     
-    function calculateBMI() {
-        const height = parseFloat(document.querySelector('input[name="height"]')?.value);
-        const weight = parseFloat(document.querySelector('input[name="weight"]')?.value);
-        
-        if (height && weight && height > 0 && weight > 0) {
-            const bmi = (weight / ((height/100) ** 2)).toFixed(1);
-            // You could display this somewhere
-            console.log('BMI:', bmi);
-        }
-    }
+    // Close modal on outside click
+    document.getElementById('deleteModal')?.addEventListener('click', function(e) {
+        if (e.target === this) closeDeleteModal();
+    });
 </script>
 
 </body>

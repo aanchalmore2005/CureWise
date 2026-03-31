@@ -338,6 +338,35 @@ def profile():
         print("Profile error:", str(e))
         return f"Error loading profile: {str(e)}", 500
 
+
+@app.route('/delete-account')
+@login_required
+def delete_account():
+    """Delete user account and all associated data"""
+    try:
+        user_id = session['user_id']
+        
+        # Delete user from Firebase Auth
+        auth.delete_user(user_id)
+        
+        # Delete user document from Firestore
+        db.collection('users').document(user_id).delete()
+        
+        # Delete all predictions for this user
+        predictions = db.collection('predictions').where('user_id', '==', user_id).get()
+        for pred in predictions:
+            pred.reference.delete()
+        
+        # Clear session and logout
+        session.clear()
+        
+        flash('Your account has been deleted successfully.', 'success')
+        return redirect(url_for('home'))
+        
+    except Exception as e:
+        print(f"Delete account error: {str(e)}")
+        flash(f'Error deleting account: {str(e)}', 'danger')
+        return redirect(url_for('profile'))
 # ============================================
 # HEALTH REPORT ROUTES - WITH DIABETES INTEGRATION
 # ============================================
