@@ -282,6 +282,79 @@
             font-size: 24px;
         }
         
+        /* Heatmap Section Styles */
+        .heatmap-section {
+            margin: 25px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .heatmap-container {
+            position: relative;
+            text-align: center;
+            margin: 15px 0;
+        }
+        
+        .heatmap-image {
+            max-width: 100%;
+            border-radius: 12px;
+            border: 2px solid #13c5dd;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .heatmap-image:hover {
+            transform: scale(1.02);
+        }
+        
+        .heatmap-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .legend-color.red {
+            background: #ff0000;
+        }
+        
+        .legend-color.yellow {
+            background: #ffff00;
+        }
+        
+        .legend-color.green {
+            background: #00ff00;
+        }
+        
+        .legend-color.blue {
+            background: #0000ff;
+        }
+        
+        .heatmap-info {
+            background: #e6f7ff;
+            border: 1px solid #91d5ff;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+        
         .loading-spinner {
             display: none;
             text-align: center;
@@ -397,6 +470,12 @@
             color: #16a34a;
             font-weight: bold;
         }
+        
+        .toggle-heatmap {
+            cursor: pointer;
+            color: #13c5dd;
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
@@ -469,12 +548,12 @@
     <div class="lung-header">
         <h1><i class="icofont-xray"></i> Lung X-Ray Analysis</h1>
         <p>AI-Powered Detection: Normal, Pneumonia & COVID-19</p>
-        <small>Enhanced with confidence-based decision making for accurate diagnosis</small>
+        <small>Enhanced with Grad-CAM heatmaps for AI explainability</small>
     </div>
     
     <div class="upload-card">
         <div class="model-badge">
-            <i class="icofont-brain-alt"></i> MobileNetV2 Deep Learning Model | Smart Confidence Thresholds
+            <i class="icofont-brain-alt"></i> MobileNetV2 + Grad-CAM | Smart Confidence Thresholds
         </div>
         
         <form id="uploadForm" enctype="multipart/form-data">
@@ -522,6 +601,41 @@
         </div>
         
         <div id="predictionResult"></div>
+        
+        <!-- Heatmap Section (Grad-CAM Explainability) -->
+        <div id="heatmapSection" style="display: none;">
+            <div class="heatmap-section">
+                <h5><i class="icofont-fire-burn"></i> AI Explainability - Grad-CAM Heatmap</h5>
+                <p class="text-muted small">This heatmap shows which regions of the X-ray most influenced the AI's decision</p>
+                <div class="heatmap-container">
+                    <img id="heatmapImage" src="" alt="Grad-CAM Heatmap" class="heatmap-image">
+                </div>
+                <div class="heatmap-legend">
+                    <div class="legend-item">
+                        <div class="legend-color red"></div>
+                        <span>High Importance</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color yellow"></div>
+                        <span>Medium Importance</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color green"></div>
+                        <span>Low Importance</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color blue"></div>
+                        <span>No Influence</span>
+                    </div>
+                </div>
+                <div class="heatmap-info">
+                    <i class="icofont-info-circle"></i>
+                    <strong>How to interpret:</strong> 🔴 Red/Yellow areas are the regions the AI focused on for its diagnosis.
+                    For chest X-rays, the model should focus on lung regions. If it focuses on backgrounds or text, 
+                    the image quality may be poor.
+                </div>
+            </div>
+        </div>
         
         <div class="disclaimer">
             <i class="icofont-info-circle"></i>
@@ -638,6 +752,7 @@ document.getElementById('fileInput').addEventListener('change', function(e) {
             // Hide any previous results
             document.getElementById('resultCard').style.display = 'none';
             document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('heatmapSection').style.display = 'none';
         };
         reader.readAsDataURL(file);
     }
@@ -651,6 +766,7 @@ function clearImage() {
     document.getElementById('analyzeBtn').disabled = true;
     document.getElementById('resultCard').style.display = 'none';
     document.getElementById('errorMessage').style.display = 'none';
+    document.getElementById('heatmapSection').style.display = 'none';
 }
 
 // Analyze image
@@ -668,6 +784,7 @@ function analyzeImage() {
     document.getElementById('analyzeBtn').disabled = true;
     document.getElementById('errorMessage').style.display = 'none';
     document.getElementById('resultCard').style.display = 'none';
+    document.getElementById('heatmapSection').style.display = 'none';
     
     // Create form data
     const formData = new FormData();
@@ -708,7 +825,7 @@ function analyzeImage() {
     });
 }
 
-// Display results with enhanced confidence-based UI
+// Display results with enhanced confidence-based UI and heatmap
 function displayResults(data) {
     const result = data.result;
     
@@ -786,7 +903,7 @@ function displayResults(data) {
         `;
     }
     
-    // Complete HTML
+    // Complete HTML for prediction results
     const html = `
         <div class="text-center">
             <div class="prediction-badge ${badgeClass}">
@@ -811,6 +928,43 @@ function displayResults(data) {
     document.getElementById('predictionResult').innerHTML = html;
     document.getElementById('resultCard').style.display = 'block';
     document.getElementById('analyzeBtn').disabled = false;
+    
+    // ============================================
+    // DISPLAY GRAD-CAM HEATMAP (if available)
+    // ============================================
+    if (result.heatmap) {
+        const heatmapSection = document.getElementById('heatmapSection');
+        const heatmapImage = document.getElementById('heatmapImage');
+        
+        // Construct full URL for heatmap
+        let heatmapUrl = result.heatmap;
+        if (!heatmapUrl.startsWith('http')) {
+            heatmapUrl = window.location.origin + heatmapUrl;
+        }
+        
+        heatmapImage.src = heatmapUrl;
+        heatmapImage.alt = `Grad-CAM Heatmap for ${result.prediction} prediction`;
+        heatmapSection.style.display = 'block';
+        
+        // Add loading indicator for heatmap
+        heatmapImage.onload = function() {
+            console.log('🔥 Heatmap loaded successfully');
+        };
+        
+        heatmapImage.onerror = function() {
+            console.error('❌ Failed to load heatmap:', heatmapUrl);
+            heatmapSection.style.display = 'none';
+        };
+        
+        console.log('🔥 Heatmap displayed:', heatmapUrl);
+    } else {
+        // Hide heatmap section if not available
+        const heatmapSection = document.getElementById('heatmapSection');
+        if (heatmapSection) {
+            heatmapSection.style.display = 'none';
+        }
+        console.log('ℹ️ No heatmap available for this prediction');
+    }
 }
 
 // Show error message
@@ -879,14 +1033,9 @@ function checkModelStatus() {
                 showError('Model is loading. Please wait...');
                 setTimeout(checkModelStatus, 2000);
             } else if (!data.loaded) {
-                // Try to preload the model
-                fetch('/prepare-lung-model')
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.status === 'started') {
-                            showError('Initializing AI model. This will take about 30 seconds...');
-                        }
-                    });
+                console.log('Model not loaded yet');
+            } else if (data.heatmap_enabled) {
+                console.log('✅ Model loaded with Grad-CAM heatmap support');
             }
         })
         .catch(error => console.error('Error checking model status:', error));

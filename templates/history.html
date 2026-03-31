@@ -568,7 +568,7 @@
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
                     <li class="nav-item"><a class="nav-link active" href="{{ url_for('history') }}">History</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
+                    <!-- <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li> -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><i class="icofont-user"></i> {{ session.user_name or 'User' }}</a>
                         <ul class="dropdown-menu dropdown-menu-end"><li><a class="dropdown-item" href="{{ url_for('dashboard') }}">Dashboard</a></li><li><a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a></li><li><a class="dropdown-item" href="{{ url_for('history') }}">History</a></li><li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li></ul>

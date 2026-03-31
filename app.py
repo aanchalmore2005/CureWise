@@ -1,4 +1,4 @@
-from flask import Flask, render_template, session, redirect, url_for, request, jsonify, flash
+from flask import Flask, render_template, session, redirect, url_for, request, jsonify, flash, send_from_directory
 import firebase_admin
 from firebase_admin import credentials, auth, firestore
 from functools import wraps
@@ -35,8 +35,10 @@ MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10MB max file size
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
 
-# Create uploads folder if it doesn't exist
+# Create necessary folders
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs('static/heatmaps', exist_ok=True)
+os.makedirs('temp', exist_ok=True)
 
 # ============================================
 # HELPER FUNCTIONS
@@ -767,12 +769,12 @@ def history():
         return render_template('history.html', predictions=[], xray_count=0, health_count=0)
 
 # ============================================
-# LUNG X-RAY ANALYSIS ROUTE - ENHANCED WITH CONFIDENCE HANDLING
+# LUNG X-RAY ANALYSIS ROUTE - ENHANCED WITH HEATMAP SUPPORT
 # ============================================
 @app.route('/lung-analysis', methods=['GET', 'POST'])
 @login_required
 def lung_analysis():
-    """Lung X-ray analysis page using separate model server with confidence thresholds"""
+    """Lung X-ray analysis page using separate model server with confidence thresholds and heatmaps"""
     
     if request.method == 'POST':
         try:
@@ -827,15 +829,17 @@ def lung_analysis():
             file.save(filepath)
             print(f"💾 File saved to: {filepath}")
             
-            # Convert image to base64 for storage in Firestore (no Firebase Storage needed)
+            # Convert image to base64 for storage in Firestore
             import base64
             with open(filepath, "rb") as img_file:
                 image_base64 = base64.b64encode(img_file.read()).decode('utf-8')
             
-            # Send to model server for prediction
+            # Send to model server for prediction (will return heatmap path if available)
             print("🔮 Sending to model server for prediction...")
             result = model_service.predict(filepath)
-            print(f"✅ Prediction result: {result}")
+            print(f"✅ Prediction result received")
+            if result.get('heatmap'):
+                print(f"🔥 Heatmap available: {result['heatmap']}")
             
             # Clean up temp file
             try:
@@ -849,13 +853,15 @@ def lung_analysis():
                 print(f"❌ Prediction failed: {error_msg}")
                 return jsonify({'success': False, 'error': error_msg}), 500
             
-            # Save to Firestore with image data and confidence metadata
+            # Save to Firestore with image data, confidence metadata, and heatmap path
             try:
                 print("💾 Saving to Firestore...")
                 print(f"   User ID: {session['user_id']}")
                 print(f"   Prediction: {result['prediction']}")
                 print(f"   Confidence: {result.get('confidence', 'N/A')}%")
                 print(f"   Is Certain: {result.get('is_certain', False)}")
+                if result.get('heatmap'):
+                    print(f"   Heatmap: {result['heatmap']}")
                 
                 prediction_ref = db.collection('predictions').document()
                 prediction_data = {
@@ -871,12 +877,14 @@ def lung_analysis():
                         'probabilities': result.get('probabilities', {}),
                         'message': result['message'],
                         'is_certain': result.get('is_certain', False),
-                        'recommendations': result.get('recommendations', [])
+                        'recommendations': result.get('recommendations', []),
+                        'heatmap': result.get('heatmap', None),  # Store heatmap path
+                        'explanation': result.get('explanation', '')
                     }
                 }
                 
                 prediction_ref.set(prediction_data)
-                print(f"✅ X-ray saved with confidence data for user: {session['user_id']}")
+                print(f"✅ X-ray saved with heatmap data for user: {session['user_id']}")
                 print(f"   Document ID: {prediction_ref.id}")
                 
             except Exception as e:
@@ -927,6 +935,7 @@ def lung_status():
             'high_risk': 85.0,
             'medium_risk': 60.0
         }
+        status['heatmap_enabled'] = True
         return jsonify(status)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -942,6 +951,15 @@ def check_model_server():
         })
     except Exception as e:
         return jsonify({'running': False, 'error': str(e)})
+
+# ============================================
+# STATIC FILE SERVING FOR HEATMAPS
+# ============================================
+
+@app.route('/static/heatmaps/<path:filename>')
+def serve_heatmap(filename):
+    """Serve heatmap images"""
+    return send_from_directory('static/heatmaps', filename)
 
 # ============================================
 # YOUR EXISTING ROUTES
@@ -993,7 +1011,7 @@ def contact():
 
 if __name__ == '__main__':
     print("\n" + "="*60)
-    print("🚀 CUREWISE HEALTH PLATFORM (Enhanced with Confidence-Based Predictions)")
+    print("🚀 CUREWISE HEALTH PLATFORM (Enhanced with Grad-CAM Heatmaps)")
     print("="*60)
     
     # Check if diabetes model is loaded
@@ -1004,7 +1022,7 @@ if __name__ == '__main__':
     
     # Print lung model accuracy
     print("\n" + "="*50)
-    print("🫁 LUNG X-RAY MODEL (MobileNetV2 + Confidence Thresholds)")
+    print("🫁 LUNG X-RAY MODEL (MobileNetV2 + Grad-CAM Explainability)")
     print("="*50)
     print(f"✅ Model file found: lung_xray_model.h5")
     print(f"📊 Overall Accuracy: 91.0%")
@@ -1015,6 +1033,9 @@ if __name__ == '__main__':
     print(f"   - Minimum confidence: 60%")
     print(f"   - Uncertainty gap: 15%")
     print(f"   - High risk: >85%, Medium: 60-85%, Low: <60%")
+    print("\n🔥 Grad-CAM Explainability:")
+    print(f"   - Heatmaps generated for every prediction")
+    print(f"   - Shows important regions influencing the AI decision")
     print("="*50)
     
     # Check if model server is running
@@ -1025,7 +1046,7 @@ if __name__ == '__main__':
             print("   Please start it in a separate terminal with:")
             print("   python model_server.py")
         elif status['loaded']:
-            print(f"\n✅ Model server running (model loaded)")
+            print(f"\n✅ Model server running (model loaded with Grad-CAM support)")
         elif status['loading']:
             print(f"\n⏳ Model server running (model loading...)")
         else:
