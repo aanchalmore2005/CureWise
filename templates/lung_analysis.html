@@ -175,6 +175,18 @@
             border: 2px solid #fca5a5;
         }
         
+        .prediction-badge.uncertain {
+            background: #fef9e3;
+            color: #b45309;
+            border: 2px solid #fde68a;
+        }
+        
+        .prediction-badge.low-quality {
+            background: #f3f4f6;
+            color: #4b5563;
+            border: 2px solid #d1d5db;
+        }
+        
         .confidence-bar {
             width: 100%;
             height: 12px;
@@ -243,6 +255,31 @@
             color: #13c5dd;
             font-size: 18px;
             margin-top: 2px;
+        }
+        
+        .recommendations-list li.urgent {
+            background: #fee2e2;
+            border-left-color: #dc2626;
+        }
+        
+        .recommendations-list li.urgent i {
+            color: #dc2626;
+        }
+        
+        .warning-banner {
+            background: #fef3c7;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .warning-banner i {
+            font-size: 24px;
         }
         
         .loading-spinner {
@@ -326,6 +363,40 @@
             font-weight: 600;
             margin-bottom: 15px;
         }
+        
+        .certainty-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        .certainty-badge.certain {
+            background: #dcfce7;
+            color: #166534;
+        }
+        
+        .certainty-badge.uncertain {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .risk-high {
+            color: #dc2626;
+            font-weight: bold;
+        }
+        
+        .risk-medium {
+            color: #d97706;
+            font-weight: bold;
+        }
+        
+        .risk-low {
+            color: #16a34a;
+            font-weight: bold;
+        }
     </style>
 </head>
 <body>
@@ -368,7 +439,7 @@
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
-<li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
                     
                     {% if session.user_id %}
                         <li class="nav-item dropdown">
@@ -398,11 +469,12 @@
     <div class="lung-header">
         <h1><i class="icofont-xray"></i> Lung X-Ray Analysis</h1>
         <p>AI-Powered Detection: Normal, Pneumonia & COVID-19</p>
+        <small>Enhanced with confidence-based decision making for accurate diagnosis</small>
     </div>
     
     <div class="upload-card">
         <div class="model-badge">
-            <i class="icofont-brain-alt"></i> MobileNetV2 Deep Learning Model | Accuracy: 95%+
+            <i class="icofont-brain-alt"></i> MobileNetV2 Deep Learning Model | Smart Confidence Thresholds
         </div>
         
         <form id="uploadForm" enctype="multipart/form-data">
@@ -636,17 +708,33 @@ function analyzeImage() {
     });
 }
 
-// Display results
+// Display results with enhanced confidence-based UI
 function displayResults(data) {
     const result = data.result;
     
-    // Determine badge class
+    // Determine badge class based on prediction
     let badgeClass = 'normal';
-    if (result.prediction.toLowerCase() === 'pneumonia') {
+    let displayPrediction = result.prediction;
+    
+    if (displayPrediction.toLowerCase().includes('pneumonia')) {
         badgeClass = 'pneumonia';
-    } else if (result.prediction.toLowerCase() === 'covid') {
+    } else if (displayPrediction.toLowerCase().includes('covid') || displayPrediction.toLowerCase().includes('suspicious')) {
         badgeClass = 'covid';
+    } else if (displayPrediction.toLowerCase().includes('uncertain')) {
+        badgeClass = 'uncertain';
+    } else if (displayPrediction.toLowerCase().includes('low quality')) {
+        badgeClass = 'low-quality';
     }
+    
+    // Determine risk level class
+    let riskClass = 'risk-low';
+    if (result.risk_level === 'High') riskClass = 'risk-high';
+    else if (result.risk_level === 'Medium') riskClass = 'risk-medium';
+    
+    // Certainty badge
+    const certaintyBadge = result.is_certain ? 
+        '<span class="certainty-badge certain">✓ Certain Prediction</span>' : 
+        '<span class="certainty-badge uncertain">⚠️ Uncertain - Review Recommended</span>';
     
     // Build probabilities HTML
     let probabilitiesHtml = '';
@@ -667,14 +755,16 @@ function displayResults(data) {
         probabilitiesHtml += '</div>';
     }
     
-    // Build recommendations HTML
+    // Build recommendations HTML with urgency styling
     let recommendationsHtml = '';
     if (result.recommendations && result.recommendations.length > 0) {
-        recommendationsHtml = '<ul class="recommendations-list">';
+        recommendationsHtml = '<h5 class="mt-4 mb-3"><i class="icofont-check-circled"></i> Recommendations</h5><ul class="recommendations-list">';
         result.recommendations.forEach(rec => {
+            const isUrgent = rec.includes('URGENT') || rec.includes('immediately') || rec.includes('🚨');
+            const urgentClass = isUrgent ? 'urgent' : '';
             recommendationsHtml += `
-                <li>
-                    <i class="icofont-check-circled"></i>
+                <li class="${urgentClass}">
+                    <i class="icofont-${isUrgent ? 'warning' : 'check-circled'}"></i>
                     ${rec}
                 </li>
             `;
@@ -682,22 +772,37 @@ function displayResults(data) {
         recommendationsHtml += '</ul>';
     }
     
+    // Warning banner for uncertain predictions
+    let warningBanner = '';
+    if (!result.is_certain) {
+        warningBanner = `
+            <div class="warning-banner">
+                <i class="icofont-warning-alt"></i>
+                <div>
+                    <strong>⚠️ Low Confidence Prediction</strong><br>
+                    The AI model has low confidence in this analysis. Please consult a healthcare professional for proper diagnosis.
+                </div>
+            </div>
+        `;
+    }
+    
     // Complete HTML
     const html = `
         <div class="text-center">
             <div class="prediction-badge ${badgeClass}">
-                ${result.prediction}
+                ${displayPrediction} ${certaintyBadge}
             </div>
             <p class="mb-2">Confidence: ${result.confidence}%</p>
             <div class="confidence-bar">
-                <div class="confidence-fill" style="width: ${result.confidence}%;"></div>
+                <div class="confidence-fill" style="width: ${Math.min(result.confidence, 100)}%;"></div>
             </div>
-            <p class="mt-3"><strong>Risk Level:</strong> ${result.risk_level}</p>
+            <p class="mt-3"><strong>Risk Level:</strong> <span class="${riskClass}">${result.risk_level}</span></p>
         </div>
+        
+        ${warningBanner}
         
         ${probabilitiesHtml}
         
-        <h5 class="mt-4 mb-3"><i class="icofont-check-circled"></i> Recommendations</h5>
         ${recommendationsHtml}
         
         <p class="text-muted small mt-3">${result.message}</p>
@@ -786,7 +891,6 @@ function checkModelStatus() {
         })
         .catch(error => console.error('Error checking model status:', error));
 }
-
 </script>
 </body>
 </html>

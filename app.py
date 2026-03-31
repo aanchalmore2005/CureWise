@@ -367,6 +367,7 @@ def delete_account():
         print(f"Delete account error: {str(e)}")
         flash(f'Error deleting account: {str(e)}', 'danger')
         return redirect(url_for('profile'))
+
 # ============================================
 # HEALTH REPORT ROUTES - WITH DIABETES INTEGRATION
 # ============================================
@@ -766,12 +767,12 @@ def history():
         return render_template('history.html', predictions=[], xray_count=0, health_count=0)
 
 # ============================================
-# LUNG X-RAY ANALYSIS ROUTE - WITH IMAGE STORAGE
+# LUNG X-RAY ANALYSIS ROUTE - ENHANCED WITH CONFIDENCE HANDLING
 # ============================================
 @app.route('/lung-analysis', methods=['GET', 'POST'])
 @login_required
 def lung_analysis():
-    """Lung X-ray analysis page using separate model server"""
+    """Lung X-ray analysis page using separate model server with confidence thresholds"""
     
     if request.method == 'POST':
         try:
@@ -848,11 +849,13 @@ def lung_analysis():
                 print(f"❌ Prediction failed: {error_msg}")
                 return jsonify({'success': False, 'error': error_msg}), 500
             
-            # Save to Firestore with image data
+            # Save to Firestore with image data and confidence metadata
             try:
                 print("💾 Saving to Firestore...")
                 print(f"   User ID: {session['user_id']}")
                 print(f"   Prediction: {result['prediction']}")
+                print(f"   Confidence: {result.get('confidence', 'N/A')}%")
+                print(f"   Is Certain: {result.get('is_certain', False)}")
                 
                 prediction_ref = db.collection('predictions').document()
                 prediction_data = {
@@ -860,18 +863,20 @@ def lung_analysis():
                     'type': 'lung_xray',
                     'date': firestore.SERVER_TIMESTAMP,
                     'image_filename': filename,
-                    'image_base64': image_base64,  # <-- ADD THIS: store image as base64
+                    'image_base64': image_base64,
                     'result': {
                         'prediction': result['prediction'],
                         'confidence': result['confidence'],
                         'risk_level': result['risk_level'],
                         'probabilities': result.get('probabilities', {}),
-                        'message': result['message']
+                        'message': result['message'],
+                        'is_certain': result.get('is_certain', False),
+                        'recommendations': result.get('recommendations', [])
                     }
                 }
                 
                 prediction_ref.set(prediction_data)
-                print(f"✅ X-ray saved with image data for user: {session['user_id']}")
+                print(f"✅ X-ray saved with confidence data for user: {session['user_id']}")
                 print(f"   Document ID: {prediction_ref.id}")
                 
             except Exception as e:
@@ -912,9 +917,17 @@ def model_status():
 
 @app.route('/lung-status')
 def lung_status():
-    """Check lung model status"""
+    """Check lung model status with confidence thresholds info"""
     try:
-        return jsonify(model_service.get_status())
+        status = model_service.get_status()
+        # Add confidence threshold info
+        status['confidence_thresholds'] = {
+            'min_confidence': 60.0,
+            'uncertain_gap': 15.0,
+            'high_risk': 85.0,
+            'medium_risk': 60.0
+        }
+        return jsonify(status)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
@@ -980,7 +993,7 @@ def contact():
 
 if __name__ == '__main__':
     print("\n" + "="*60)
-    print("🚀 CUREWISE HEALTH PLATFORM")
+    print("🚀 CUREWISE HEALTH PLATFORM (Enhanced with Confidence-Based Predictions)")
     print("="*60)
     
     # Check if diabetes model is loaded
@@ -991,13 +1004,17 @@ if __name__ == '__main__':
     
     # Print lung model accuracy
     print("\n" + "="*50)
-    print("🫁 LUNG X-RAY MODEL")
+    print("🫁 LUNG X-RAY MODEL (MobileNetV2 + Confidence Thresholds)")
     print("="*50)
     print(f"✅ Model file found: lung_xray_model.h5")
     print(f"📊 Overall Accuracy: 91.0%")
     print(f"   - Normal:    100.0%")
     print(f"   - Pneumonia: 73.0%")
     print(f"   - COVID:     70.0%")
+    print("\n⚙️  Confidence Configuration:")
+    print(f"   - Minimum confidence: 60%")
+    print(f"   - Uncertainty gap: 15%")
+    print(f"   - High risk: >85%, Medium: 60-85%, Low: <60%")
     print("="*50)
     
     # Check if model server is running
@@ -1016,10 +1033,9 @@ if __name__ == '__main__':
     except:
         print("\n⚠️ Could not check model server status")
     
-    print("\n" + "🔥"*30)
-    print("🔥 SERVER STARTING...")
-    print("🔥"*30 + "\n")
+
     print("👉 Open http://127.0.0.1:5000")
+    print("👉 Lung Analysis: http://127.0.0.1:5000/lung-analysis")
     print("👉 History page: http://127.0.0.1:5000/history")
     print("👉 Check lung status: http://127.0.0.1:5000/lung-status")
     print("👉 Check model server: http://127.0.0.1:5000/check-model-server\n")
