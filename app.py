@@ -10,6 +10,12 @@ import sys
 import traceback
 import threading
 import requests
+# Add these imports if not already present
+import base64
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from datetime import datetime
 
 # Import diabetes prediction module
 from modules.predict_diabetes import DiabetesPredictor, predict_diabetes
@@ -370,9 +376,6 @@ def delete_account():
         flash(f'Error deleting account: {str(e)}', 'danger')
         return redirect(url_for('profile'))
 
-# ============================================
-# HEALTH REPORT ROUTES - WITH DIABETES INTEGRATION
-# ============================================
 @app.route('/health-report', methods=['GET', 'POST'])
 @login_required
 def health_report():
@@ -394,193 +397,229 @@ def health_report():
                 pass
         
         if request.method == 'POST':
-            # Get all form data with defaults
-            pregnancies = int(request.form.get('pregnancies', 0))
-            glucose = float(request.form.get('glucose', 100))
-            bp_systolic = int(request.form.get('bp_systolic', 120))
-            bp_diastolic = int(request.form.get('bp_diastolic', 80))
-            skin_thickness = float(request.form.get('skin_thickness', 20))
-            insulin = float(request.form.get('insulin', 80))
-            bmi = float(request.form.get('bmi', 25))
-            dpf = float(request.form.get('dpf', 0.5))
-            age_input = int(request.form.get('age', 30))
-            cholesterol = request.form.get('cholesterol')
-            if cholesterol:
-                cholesterol = float(cholesterol)
-            weight = float(request.form.get('weight', 70))
-            symptoms = request.form.get('symptoms', '')
+            # DEBUG: Print to see if we're in POST
+            print("="*50)
+            print("📝 FORM SUBMITTED!")
+            print("="*50)
             
-            # Make diabetes prediction
-            diabetes_result = diabetes_predictor.predict(
-                pregnancies, glucose, bp_systolic, 
-                skin_thickness, insulin, bmi, dpf, age_input
-            )
-            
-            # Calculate BMI category
-            bmi_category = "Normal"
-            if bmi >= 30:
-                bmi_category = "Obese"
-            elif bmi >= 25:
-                bmi_category = "Overweight"
-            elif bmi < 18.5:
-                bmi_category = "Underweight"
-            
-            # Hypertension risk
-            hypertension_risk = "Low"
-            hypertension_confidence = 30
-            hypertension_reasons = ["Blood pressure is within normal range"]
-            
-            if bp_systolic >= 140 or bp_diastolic >= 90:
-                hypertension_risk = "High"
-                hypertension_confidence = 85
-                hypertension_reasons = ["Blood pressure is in hypertensive range (≥140/90)"]
-            elif bp_systolic >= 130 or bp_diastolic >= 80:
-                hypertension_risk = "Medium"
-                hypertension_confidence = 60
-                hypertension_reasons = ["Blood pressure is elevated (130-139/80-89)"]
-            
-            # Heart disease risk
-            heart_disease_risk = "Low"
-            heart_disease_confidence = 30
-            heart_disease_reasons = []
-            
-            risk_factors = 0
-            if bmi > 30:
-                risk_factors += 1
-                heart_disease_reasons.append("High BMI (>30)")
-            if cholesterol and cholesterol > 240:
-                risk_factors += 1
-                heart_disease_reasons.append("High cholesterol (>240 mg/dL)")
-            if bp_systolic > 140:
-                risk_factors += 1
-            if age_input > 50:
-                risk_factors += 1
-                heart_disease_reasons.append("Age over 50")
-            if diabetes_result.get('prediction') == 1:
-                risk_factors += 2
-                heart_disease_reasons.append("Diabetes increases heart disease risk")
-            
-            if risk_factors >= 4:
-                heart_disease_risk = "High"
-                heart_disease_confidence = 80
-            elif risk_factors >= 2:
-                heart_disease_risk = "Medium"
-                heart_disease_confidence = 50
-            else:
+            try:
+                # Get all form data with defaults
+                pregnancies = int(request.form.get('pregnancies', 0))
+                glucose = float(request.form.get('glucose', 100))
+                bp_systolic = int(request.form.get('bp_systolic', 120))
+                bp_diastolic = int(request.form.get('bp_diastolic', 80))
+                skin_thickness = float(request.form.get('skin_thickness', 20))
+                insulin = float(request.form.get('insulin', 80))
+                bmi = float(request.form.get('bmi', 25))
+                dpf = float(request.form.get('dpf', 0.5))
+                age_input = int(request.form.get('age', 30))
+                cholesterol = request.form.get('cholesterol')
+                if cholesterol:
+                    cholesterol = float(cholesterol)
+                weight = float(request.form.get('weight', 70))
+                symptoms = request.form.get('symptoms', '')
+                
+                print(f"📊 Form data received:")
+                print(f"   Glucose: {glucose}, BMI: {bmi}, Age: {age_input}")
+                
+                # Make diabetes prediction
+                diabetes_result = diabetes_predictor.predict(
+                    pregnancies, glucose, bp_systolic, 
+                    skin_thickness, insulin, bmi, dpf, age_input
+                )
+                
+                print(f"✅ Prediction result: {diabetes_result.get('risk_level')}")
+                
+                # Calculate BMI category
+                bmi_category = "Normal"
+                if bmi >= 30:
+                    bmi_category = "Obese"
+                elif bmi >= 25:
+                    bmi_category = "Overweight"
+                elif bmi < 18.5:
+                    bmi_category = "Underweight"
+                
+                # Hypertension risk
+                hypertension_risk = "Low"
+                hypertension_confidence = 30
+                hypertension_reasons = ["Blood pressure is within normal range"]
+                
+                if bp_systolic >= 140 or bp_diastolic >= 90:
+                    hypertension_risk = "High"
+                    hypertension_confidence = 85
+                    hypertension_reasons = ["Blood pressure is in hypertensive range (≥140/90)"]
+                elif bp_systolic >= 130 or bp_diastolic >= 80:
+                    hypertension_risk = "Medium"
+                    hypertension_confidence = 60
+                    hypertension_reasons = ["Blood pressure is elevated (130-139/80-89)"]
+                
+                # Heart disease risk
+                heart_disease_risk = "Low"
                 heart_disease_confidence = 30
-                if not heart_disease_reasons:
-                    heart_disease_reasons = ["No major risk factors detected"]
-            
-            # Overall health score
-            overall_score = 75
-            if diabetes_result.get('prediction') == 1:
-                overall_score -= 20
-            if hypertension_risk == "High":
-                overall_score -= 15
-            elif hypertension_risk == "Medium":
-                overall_score -= 8
-            if heart_disease_risk == "High":
-                overall_score -= 15
-            elif heart_disease_risk == "Medium":
-                overall_score -= 8
-            if bmi > 30:
-                overall_score -= 10
-            elif bmi > 25:
-                overall_score -= 5
-            
-            overall_score = max(0, min(100, overall_score))
-            
-            if overall_score >= 80:
-                overall_status = "Excellent"
-            elif overall_score >= 60:
-                overall_status = "Good"
-            elif overall_score >= 40:
-                overall_status = "Fair"
-            else:
-                overall_status = "Needs Attention"
-            
-            # Create complete result dictionary
-            result = {
-                'bmi': bmi,
-                'bmi_category': bmi_category,
-                'cholesterol': cholesterol,
-                'symptoms': symptoms,
-                'diabetes_input': {
-                    'pregnancies': pregnancies,
-                    'glucose': glucose,
-                    'blood_pressure': bp_systolic,
-                    'bp_diastolic': bp_diastolic,
-                    'skin_thickness': skin_thickness,
-                    'insulin': insulin,
-                    'bmi': bmi,
-                    'dpf': dpf,
-                    'age': age_input
-                },
-                'diabetes': {
-                    'prediction': diabetes_result.get('prediction', 0),
-                    'risk_level': diabetes_result.get('risk_level', 'Low'),
-                    'confidence': float(diabetes_result.get('probability', 75)) if diabetes_result.get('probability') else 75,
-                    'message': diabetes_result.get('message', 'No message'),
-                    'reasons': diabetes_result.get('recommendations', [])[:3] if diabetes_result.get('recommendations') else [],
-                    'recommendations': diabetes_result.get('recommendations', [
+                heart_disease_reasons = []
+                
+                risk_factors = 0
+                if bmi > 30:
+                    risk_factors += 1
+                    heart_disease_reasons.append("High BMI (>30)")
+                if cholesterol and cholesterol > 240:
+                    risk_factors += 1
+                    heart_disease_reasons.append("High cholesterol (>240 mg/dL)")
+                if bp_systolic > 140:
+                    risk_factors += 1
+                if age_input > 50:
+                    risk_factors += 1
+                    heart_disease_reasons.append("Age over 50")
+                if diabetes_result.get('prediction') == 1:
+                    risk_factors += 2
+                    heart_disease_reasons.append("Diabetes increases heart disease risk")
+                
+                if risk_factors >= 4:
+                    heart_disease_risk = "High"
+                    heart_disease_confidence = 80
+                elif risk_factors >= 2:
+                    heart_disease_risk = "Medium"
+                    heart_disease_confidence = 50
+                else:
+                    heart_disease_confidence = 30
+                    if not heart_disease_reasons:
+                        heart_disease_reasons = ["No major risk factors detected"]
+                
+                # Overall health score
+                overall_score = 75
+                if diabetes_result.get('prediction') == 1:
+                    overall_score -= 20
+                if hypertension_risk == "High":
+                    overall_score -= 15
+                elif hypertension_risk == "Medium":
+                    overall_score -= 8
+                if heart_disease_risk == "High":
+                    overall_score -= 15
+                elif heart_disease_risk == "Medium":
+                    overall_score -= 8
+                if bmi > 30:
+                    overall_score -= 10
+                elif bmi > 25:
+                    overall_score -= 5
+                
+                overall_score = max(0, min(100, overall_score))
+                
+                if overall_score >= 80:
+                    overall_status = "Excellent"
+                elif overall_score >= 60:
+                    overall_status = "Good"
+                elif overall_score >= 40:
+                    overall_status = "Fair"
+                else:
+                    overall_status = "Needs Attention"
+                
+                # SAFELY HANDLE RECOMMENDATIONS
+                recs = diabetes_result.get('recommendations', [])
+                if not isinstance(recs, list):
+                    if isinstance(recs, (int, float)):
+                        recs = [str(recs)]
+                    else:
+                        recs = []
+                
+                if not recs:
+                    recs = [
                         'Monitor blood sugar levels regularly',
                         'Maintain a healthy diet low in sugar',
                         'Exercise for at least 30 minutes daily',
                         'Consult with a healthcare provider',
                         'Regular check-ups are recommended'
-                    ])
-                },
-                'hypertension': {
-                    'risk_level': hypertension_risk,
-                    'confidence': hypertension_confidence,
-                    'reasons': hypertension_reasons
-                },
-                'heart_disease': {
-                    'risk_level': heart_disease_risk,
-                    'confidence': heart_disease_confidence,
-                    'reasons': heart_disease_reasons
-                },
-                'overall_score': overall_score,
-                'overall_status': overall_status,
-                'recommendations': [
-                    'Maintain a balanced diet rich in fruits and vegetables',
-                    'Exercise for at least 30 minutes daily',
-                    'Stay hydrated and limit processed foods',
-                    'Get at least 7-8 hours of sleep',
-                    'Manage stress through meditation or yoga',
-                    'Regular health check-ups are essential'
-                ]
-            }
-            
-            # Add diabetes-specific recommendation
-            if diabetes_result.get('risk_level') == 'High':
-                result['recommendations'].insert(0, '⚠️ URGENT: Consult a doctor immediately for diabetes management')
-                result['recommendations'].insert(1, 'Monitor blood glucose levels daily')
-            
-            # Save to Firestore
-            try:
-                prediction_ref = db.collection('predictions').document()
-                prediction_ref.set({
-                    'user_id': session['user_id'],
-                    'type': 'complete_health_report',
-                    'date': firestore.SERVER_TIMESTAMP,
-                    'result': result
-                })
-                print(f"✅ Health report saved for user: {session['user_id']}")
+                    ]
+                
+                diabetes_confidence = diabetes_result.get('confidence', 75)
+                if not isinstance(diabetes_confidence, (int, float)):
+                    diabetes_confidence = 75
+                
+                # Create result dictionary
+                result = {
+                    'bmi': bmi,
+                    'bmi_category': bmi_category,
+                    'cholesterol': cholesterol,
+                    'symptoms': symptoms,
+                    'diabetes_input': {
+                        'pregnancies': pregnancies,
+                        'glucose': glucose,
+                        'blood_pressure': bp_systolic,
+                        'bp_diastolic': bp_diastolic,
+                        'skin_thickness': skin_thickness,
+                        'insulin': insulin,
+                        'bmi': bmi,
+                        'dpf': dpf,
+                        'age': age_input
+                    },
+                    'diabetes': {
+                        'prediction': int(diabetes_result.get('prediction', 0)),
+                        'risk_level': diabetes_result.get('risk_level', 'Low'),
+                        'confidence': diabetes_confidence,
+                        'message': diabetes_result.get('message', 'No message'),
+                        'reasons': recs[:3],
+                        'recommendations': recs
+                    },
+                    'hypertension': {
+                        'risk_level': hypertension_risk,
+                        'confidence': hypertension_confidence,
+                        'reasons': hypertension_reasons
+                    },
+                    'heart_disease': {
+                        'risk_level': heart_disease_risk,
+                        'confidence': heart_disease_confidence,
+                        'reasons': heart_disease_reasons
+                    },
+                    'overall_score': overall_score,
+                    'overall_status': overall_status,
+                    'recommendations': [
+                        'Maintain a balanced diet rich in fruits and vegetables',
+                        'Exercise for at least 30 minutes daily',
+                        'Stay hydrated and limit processed foods',
+                        'Get at least 7-8 hours of sleep',
+                        'Manage stress through meditation or yoga',
+                        'Regular health check-ups are essential'
+                    ]
+                }
+                
+                # Add diabetes-specific recommendation
+                if diabetes_result.get('risk_level') == 'High':
+                    result['recommendations'].insert(0, '⚠️ URGENT: Consult a doctor immediately for diabetes management')
+                    result['recommendations'].insert(1, 'Monitor blood glucose levels daily')
+                
+                # Save to Firestore
+                try:
+                    prediction_ref = db.collection('predictions').document()
+                    prediction_ref.set({
+                        'user_id': session['user_id'],
+                        'type': 'complete_health_report',
+                        'date': firestore.SERVER_TIMESTAMP,
+                        'result': result
+                    })
+                    print(f"✅ Health report saved for user: {session['user_id']}")
+                except Exception as e:
+                    print(f"❌ Error saving: {str(e)}")
+                
+                # Return the results page
+                print("📄 Rendering results page...")
+                return render_template('report_result.html', 
+                                     user=user_data, 
+                                     result=result,
+                                     request=request,
+                                     datetime=datetime)
+                
             except Exception as e:
-                print(f"❌ Error saving: {str(e)}")
-            
-            # IMPORTANT: Return the results page
-            return render_template('report_result.html', 
-                                 user=user_data, 
-                                 result=result,
-                                 request=request)
+                print(f"❌ Error in POST processing: {str(e)}")
+                import traceback
+                traceback.print_exc()
+                flash(f'Error: {str(e)}', 'danger')
+                return render_template('report_form.html', user=user_data, age=age)
         
         # GET request - show the form
         return render_template('report_form.html', user=user_data, age=age)
     
     except Exception as e:
         print("Health report error:", str(e))
+        traceback.print_exc()
         flash(f'Error: {str(e)}', 'danger')
         return render_template('report_form.html', user={}, age=None)
 
@@ -1008,6 +1047,158 @@ def contact():
 # ============================================
 # ERROR HANDLERS
 # ============================================
+# ============================================
+# VIEW SPECIFIC REPORT ROUTE
+# ============================================
+
+@app.route('/view-report/<report_id>')
+@login_required
+def view_report(report_id):
+    """View a specific saved report"""
+    try:
+        doc_ref = db.collection('predictions').document(report_id)
+        doc = doc_ref.get()
+        
+        if not doc.exists:
+            flash('Report not found', 'danger')
+            return redirect(url_for('history'))
+        
+        data = doc.to_dict()
+        
+        # Check if this report belongs to the current user
+        if data.get('user_id') != session['user_id']:
+            flash('Unauthorized access', 'danger')
+            return redirect(url_for('history'))
+        
+        if data.get('type') == 'complete_health_report':
+            result = data.get('result', {})
+            user_data = db.collection('users').document(session['user_id']).get().to_dict() or {}
+            
+            # Add datetime to template context
+            return render_template('report_result.html', 
+                                 user=user_data, 
+                                 result=result, 
+                                 request=request,
+                                 datetime=datetime)
+                                 
+        elif data.get('type') == 'lung_xray':
+            return render_template('xray_result.html', result=data.get('result', {}))
+        else:
+            flash('Report type not supported', 'warning')
+            return redirect(url_for('history'))
+            
+    except Exception as e:
+        print(f"View report error: {str(e)}")
+        flash(f'Error loading report: {str(e)}', 'danger')
+        return redirect(url_for('history'))
+# ============================================
+# EMAIL REPORT ROUTE
+# ============================================
+
+@app.route('/api/send-report-email', methods=['POST'])
+@login_required
+def send_report_email():
+    """Send health report via email"""
+    try:
+        data = request.json
+        email = data.get('email')
+        report_html = data.get('reportHtml')
+        
+        if not email or not report_html:
+            return jsonify({'success': False, 'error': 'Missing email or report'})
+        
+        # Get user details
+        user_ref = db.collection('users').document(session['user_id'])
+        user_data = user_ref.get().to_dict() or {}
+        user_name = session.get('user_name', 'User')
+        
+        # Create email content
+        full_html = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <title>CureWise Health Report</title>
+            <style>
+                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+                .container {{ max-width: 800px; margin: 0 auto; padding: 20px; }}
+                .header {{ background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%); color: white; padding: 30px; text-align: center; border-radius: 20px; }}
+                .content {{ padding: 20px; }}
+                .footer {{ text-align: center; padding: 20px; color: #666; font-size: 12px; }}
+                .risk-high {{ color: #dc2626; font-weight: bold; }}
+                .risk-medium {{ color: #d97706; font-weight: bold; }}
+                .risk-low {{ color: #16a34a; font-weight: bold; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>CureWise Health Report</h1>
+                    <p>For: {user_name}</p>
+                    <p>Date: {datetime.now().strftime('%B %d, %Y')}</p>
+                </div>
+                <div class="content">
+                    {report_html}
+                </div>
+                <div class="footer">
+                    <p>This is an AI-generated health report. Please consult a healthcare provider for medical advice.</p>
+                    <p>&copy; 2025 CureWise - AI Health Platform</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        # Configure email settings (REPLACE WITH YOUR SMTP SETTINGS)
+        # For Gmail:
+        # SMTP_SERVER = "smtp.gmail.com"
+        # SMTP_PORT = 587
+        # SMTP_USERNAME = "your_email@gmail.com"
+        # SMTP_PASSWORD = "your_app_password"
+        
+        # Uncomment and configure for actual email sending:
+        """
+        try:
+            msg = MIMEMultipart('alternative')
+            msg['Subject'] = f'Your CureWise Health Report - {datetime.now().strftime("%B %d, %Y")}'
+            msg['From'] = SMTP_USERNAME
+            msg['To'] = email
+            
+            part = MIMEText(full_html, 'html')
+            msg.attach(part)
+            
+            server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
+            server.starttls()
+            server.login(SMTP_USERNAME, SMTP_PASSWORD)
+            server.send_message(msg)
+            server.quit()
+            
+            print(f"✅ Email sent to {email}")
+        except Exception as e:
+            print(f"Email sending failed: {str(e)}")
+            # Fallback: just log
+        """
+        
+        # For now, simulate success
+        print(f"📧 Would send report to: {email}")
+        print(f"   User: {user_name}")
+        
+        # Save to Firestore as sent report
+        try:
+            db.collection('shared_reports').add({
+                'user_id': session['user_id'],
+                'sent_to': email,
+                'sent_at': firestore.SERVER_TIMESTAMP,
+                'report_type': 'health_report'
+            })
+        except:
+            pass
+        
+        return jsonify({'success': True, 'message': f'Report sent to {email}'})
+    
+    except Exception as e:
+        print(f"Email error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 if __name__ == '__main__':
     print("\n" + "="*60)

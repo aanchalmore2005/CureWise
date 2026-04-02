@@ -5,11 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CureWise - Complete Health Analysis Results</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='plugins/bootstrap/css/bootstrap.min.css') }}">
-    <!-- Icon Fonts -->
     <link rel="stylesheet" href="{{ url_for('static', filename='plugins/icofont/icofont.min.css') }}">
+    <!-- Enhanced Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
     <style>
+        /* Your existing styles remain the same */
         .result-container {
             max-width: 1200px;
             margin: 50px auto;
@@ -23,12 +27,32 @@
             border-radius: 20px;
             margin-bottom: 30px;
             text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .result-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
         }
         
         .result-header h1 {
             color: white;
             margin-bottom: 10px;
             font-size: 36px;
+            position: relative;
+            z-index: 1;
         }
         
         .summary-card {
@@ -38,49 +62,73 @@
             margin-bottom: 30px;
             box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
             border: 1px solid #e2e8f0;
+            transition: transform 0.3s, box-shadow 0.3s;
         }
         
-        .summary-card h3 {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 20px;
-            color: #0F172A;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
-        
-        .summary-card h3 i {
-            color: #13c5dd;
-            font-size: 24px;
+        .summary-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px -12px rgba(19, 197, 221, 0.2);
         }
         
         .bmi-display {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: #f8fafc;
-            padding: 20px;
-            border-radius: 15px;
-            margin-bottom: 20px;
-            border: 1px solid #e2e8f0;
+            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+            padding: 25px;
+            border-radius: 20px;
+            flex-wrap: wrap;
+            gap: 20px;
         }
         
         .bmi-value {
-            font-size: 48px;
+            font-size: 56px;
             font-weight: 800;
-            color: #13c5dd;
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
         }
         
         .bmi-category {
             font-size: 18px;
-            padding: 8px 20px;
+            padding: 8px 24px;
             border-radius: 50px;
             background: rgba(19, 197, 221, 0.1);
             color: #0fa3b8;
-            border: 1px solid #4fd9ee;
+            font-weight: 600;
         }
         
-        /* RISK GRID - 2x2 layout */
+        .progress-ring-container {
+            position: relative;
+            width: 140px;
+            height: 140px;
+        }
+        
+        .progress-ring-circle-bg {
+            stroke: #e2e8f0;
+            stroke-width: 10;
+            fill: none;
+        }
+        
+        .progress-ring-circle-fill {
+            stroke: url(#gradient);
+            stroke-width: 10;
+            fill: none;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.8s ease;
+        }
+        
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 28px;
+            font-weight: 800;
+            color: #13c5dd;
+        }
+        
         .risk-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -88,203 +136,226 @@
             margin-bottom: 35px;
         }
         
-        /* RISK CARDS - Professional styling */
         .risk-card {
             background: #ffffff;
             border-radius: 20px;
-            padding: 25px;
+            padding: 28px;
             box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
             border: 1px solid #e2e8f0;
-            display: flex;
-            flex-direction: column;
-            min-height: 450px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .risk-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 0;
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            transition: height 0.3s ease;
+        }
+        
+        .risk-card:hover::before {
+            height: 100%;
+        }
+        
+        .risk-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px -12px rgba(19, 197, 221, 0.25);
         }
         
         .risk-card.highlight {
             border: 2px solid #13c5dd;
+            background: linear-gradient(135deg, #ffffff 0%, rgba(19, 197, 221, 0.02) 100%);
         }
         
         .risk-icon {
             width: 70px;
             height: 70px;
-            background: rgba(19, 197, 221, 0.1);
+            background: linear-gradient(135deg, rgba(19, 197, 221, 0.1) 0%, rgba(19, 197, 221, 0.05) 100%);
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 15px;
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+        }
+        
+        .risk-card:hover .risk-icon {
+            transform: scale(1.05);
         }
         
         .risk-icon i {
-            font-size: 35px;
+            font-size: 38px;
             color: #13c5dd;
         }
         
         .risk-title {
-            font-size: 22px;
+            font-size: 24px;
             font-weight: 700;
-            margin-bottom: 10px;
-            color: #0F172A;
+            margin-bottom: 15px;
             display: flex;
-            align-items: center;
             justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
         }
         
-        /* Badge Styles */
         .badge-new {
-            background: #13c5dd;
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
             color: white;
-            padding: 4px 12px;
+            padding: 5px 14px;
             border-radius: 50px;
             font-size: 12px;
             font-weight: 600;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
         }
         
         .model-badge {
             background: linear-gradient(135deg, #13c5dd 0%, #0fa3b8 100%);
             color: white;
-            padding: 6px 14px;
+            padding: 8px 16px;
             border-radius: 50px;
             font-size: 13px;
             font-weight: 600;
             display: inline-block;
-            margin: 10px 0;
-            text-align: center;
+            margin: 12px 0;
+            box-shadow: 0 4px 12px rgba(19, 197, 221, 0.3);
         }
         
-        /* Risk Level Tags */
         .risk-level {
-            font-size: 24px;
-            font-weight: 700;
-            margin: 10px 0;
-            display: inline-block;
-            padding: 8px 20px;
+            font-size: 28px;
+            font-weight: 800;
+            padding: 10px 24px;
             border-radius: 50px;
+            display: inline-block;
+            margin: 15px 0;
+            letter-spacing: 0.5px;
         }
         
         .risk-level.high { 
-            background: #fee2e2;
+            background: linear-gradient(135deg, #fee2e2 0%, #ffebeb 100%);
             color: #dc2626;
+            border: 1px solid #fecaca;
         }
         .risk-level.medium { 
-            background: #fef3c7;
+            background: linear-gradient(135deg, #fef3c7 0%, #fff3e0 100%);
             color: #d97706;
+            border: 1px solid #fde68a;
         }
         .risk-level.low { 
-            background: #dcfce7;
+            background: linear-gradient(135deg, #dcfce7 0%, #e8f5e9 100%);
             color: #16a34a;
+            border: 1px solid #bbf7d0;
         }
         
-        /* Confidence Section */
         .confidence-bar {
             width: 100%;
-            height: 8px;
+            height: 10px;
             background: #e2e8f0;
-            border-radius: 4px;
-            margin: 10px 0;
+            border-radius: 10px;
+            margin: 12px 0;
             overflow: hidden;
         }
         
         .confidence-fill {
             height: 100%;
-            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
-            border-radius: 4px;
+            background: linear-gradient(90deg, #13c5dd 0%, #2ab3c9 100%);
+            border-radius: 10px;
+            transition: width 1s ease;
         }
         
         .metric-highlight {
             background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
             border: 1px solid #e2e8f0;
             border-radius: 16px;
-            padding: 15px;
+            padding: 18px;
             margin: 15px 0;
+            text-align: center;
         }
         
         .confidence-value {
-            font-size: 32px;
+            font-size: 36px;
             font-weight: 800;
-            color: #13c5dd;
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
         }
         
-        .confidence-label {
-            font-size: 15px;
-            color: #64748b;
-            font-weight: 500;
-        }
-        
-        /* Reasons List */
         .reasons-list {
-            text-align: left;
-            margin-top: 15px;
+            margin-top: 18px;
             padding-top: 15px;
             border-top: 1px solid #e2e8f0;
         }
         
         .reasons-list small {
-            font-size: 14px;
-            font-weight: 600;
-            color: #475569;
+            font-weight: 700;
+            color: #0F172A;
             display: block;
-            margin-bottom: 8px;
-        }
-        
-        .reasons-list li {
-            font-size: 14px;
-            margin-bottom: 6px;
-            color: #475569;
-            display: flex;
-            align-items: center;
-        }
-        
-        .reasons-list li i {
-            color: #13c5dd;
-            margin-right: 8px;
-        }
-        
-        /* Recommendation Items */
-        .recommendation-item {
-            background: #f8fafc;
-            border-left: 4px solid #13c5dd;
-            padding: 12px 16px;
-            margin-bottom: 10px;
-            border-radius: 8px;
-            font-size: 14px;
-            display: flex;
-            align-items: flex-start;
-        }
-        
-        .recommendation-item i {
-            color: #13c5dd;
-            margin-right: 10px;
-            font-size: 16px;
-        }
-        
-        /* Metrics Grid */
-        .metrics-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-            margin-bottom: 30px;
-        }
-        
-        .metric-item {
-            background: #f8fafc;
-            padding: 15px;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            text-align: center;
-        }
-        
-        .metric-label {
-            font-size: 12px;
-            color: #94a3b8;
+            margin-bottom: 12px;
+            font-size: 13px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
         
-        .metric-value {
-            font-size: 18px;
+        .reasons-list li {
+            font-size: 14px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #475569;
+        }
+        
+        .reasons-list li i {
+            color: #13c5dd;
+            font-size: 14px;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .metric-item {
+            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+            padding: 16px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s;
+        }
+        
+        .metric-item:hover {
+            transform: translateY(-3px);
+            border-color: #13c5dd;
+            box-shadow: 0 5px 15px rgba(19, 197, 221, 0.1);
+        }
+        
+        .metric-label {
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
             font-weight: 600;
+        }
+        
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
             color: #0F172A;
+            margin-top: 5px;
         }
         
         .metric-unit {
@@ -292,7 +363,6 @@
             color: #94a3b8;
         }
         
-        /* Recommendations Cards */
         .recommendations-card {
             background: #ffffff;
             border-radius: 20px;
@@ -305,15 +375,15 @@
         .recommendations-card h3 {
             display: flex;
             align-items: center;
-            gap: 10px;
-            margin-bottom: 20px;
+            gap: 12px;
+            margin-bottom: 25px;
             color: #0F172A;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 24px;
         }
         
         .recommendations-card h3 i {
             color: #13c5dd;
-            font-size: 24px;
+            font-size: 28px;
         }
         
         .recommendations-list {
@@ -322,113 +392,257 @@
         }
         
         .recommendations-list li {
-            padding: 12px;
-            margin-bottom: 10px;
-            background: #f8fafc;
-            border-radius: 10px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+            border-radius: 14px;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             border: 1px solid #e2e8f0;
+            transition: all 0.3s;
+        }
+        
+        .recommendations-list li:hover {
+            transform: translateX(5px);
+            border-color: #13c5dd;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
         }
         
         .recommendations-list li i {
             color: #13c5dd;
-            font-size: 18px;
+            font-size: 20px;
         }
         
-        /* Action Buttons */
         .action-buttons {
             display: flex;
             gap: 15px;
             justify-content: center;
-            margin-top: 30px;
+            margin-top: 40px;
             flex-wrap: wrap;
         }
         
-        .btn-primary {
+        .btn-primary, .btn-outline, .btn-success, .btn-info, .btn-warning {
             padding: 14px 32px;
-            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
-            color: white;
-            border: none;
             border-radius: 50px;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            display: inline-block;
+            font-weight: 700;
+            transition: all 0.3s;
             text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            border: none;
+            font-size: 15px;
         }
         
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 20px 40px -12px rgba(19, 197, 221, 0.3);
+        .btn-primary {
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
             color: white;
+            box-shadow: 0 4px 15px rgba(19, 197, 221, 0.3);
         }
         
         .btn-outline {
-            padding: 14px 32px;
             background: transparent;
             border: 2px solid #13c5dd;
             color: #13c5dd;
-            border-radius: 50px;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            display: inline-block;
-            text-decoration: none;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover, .btn-success:hover, .btn-info:hover, .btn-warning:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px -8px rgba(0,0,0,0.3);
         }
         
         .btn-outline:hover {
             background: rgba(19, 197, 221, 0.1);
+            transform: translateY(-3px);
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+        }
+        
+        .chart-container canvas {
+            max-height: 320px;
+        }
+        
+        .toast-notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 15px 28px;
+            border-radius: 50px;
+            z-index: 1000;
+            animation: slideInRight 0.3s ease;
+            display: none;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);
+            font-weight: 600;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .health-score-ring {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .score-circle {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            box-shadow: 0 15px 35px -8px rgba(19,197,221,0.4);
+            animation: pulse-ring 2s infinite;
+        }
+        
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(19, 197, 221, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(19, 197, 221, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(19, 197, 221, 0); }
+        }
+        
+        .score-number {
+            font-size: 52px;
+            font-weight: 800;
+            color: white;
+        }
+        
+        .score-label {
+            font-size: 14px;
+            color: #64748b;
+            font-weight: 600;
         }
         
         .disclaimer {
-            background: #fff3cd;
-            border: 1px solid #ffeeba;
+            background: linear-gradient(135deg, #fff3cd 0%, #ffe69b 100%);
+            border: 1px solid #ffc107;
             color: #856404;
-            padding: 15px;
-            border-radius: 10px;
-            margin-top: 20px;
+            padding: 20px;
+            border-radius: 16px;
+            margin-top: 30px;
             font-size: 14px;
             text-align: center;
         }
         
-        /* Responsive */
+        .modal-content {
+            border-radius: 24px;
+            border: none;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+        }
+        
+        .share-link {
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 12px;
+            font-family: monospace;
+            word-break: break-all;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 9999;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top-color: #13c5dd;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        @media print {
+            .action-buttons, .navbar, footer, .btn, .toast-notification {
+                display: none !important;
+            }
+            .risk-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            body {
+                background: white;
+            }
+            .result-header {
+                background: #13c5dd;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+        
         @media (max-width: 992px) {
+            .risk-grid {
+                gap: 20px;
+            }
             .metrics-grid {
-                grid-template-columns: repeat(2, 1fr);
+                grid-template-columns: repeat(3, 1fr);
             }
         }
         
         @media (max-width: 768px) {
             .risk-grid {
                 grid-template-columns: 1fr;
-                gap: 20px;
             }
-            
-            .risk-card {
-                min-height: auto;
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
             }
-            
-            .bmi-display {
-                flex-direction: column;
-                gap: 15px;
-                text-align: center;
-            }
-            
             .action-buttons {
                 flex-direction: column;
+                align-items: stretch;
             }
-            
-            .action-buttons a {
-                width: 100%;
-                text-align: center;
+            .action-buttons a, .action-buttons button {
+                justify-content: center;
             }
-            
-            .metrics-grid {
-                grid-template-columns: 1fr;
-            }
-            
             .result-header h1 {
                 font-size: 28px;
+            }
+            .bmi-display {
+                flex-direction: column;
+                text-align: center;
             }
         }
     </style>
@@ -473,8 +687,7 @@
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
-<li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
-                    
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
                             <i class="icofont-user"></i> {{ session.user_name or 'User' }}
@@ -492,24 +705,79 @@
     </nav>
 </header>
 
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+</div>
+
 <!-- Results Content -->
-<div class="result-container">
+<div class="result-container" id="report-content">
     <div class="result-header">
         <h1><i class="icofont-chart-line"></i> Complete Health Analysis Results</h1>
         <p>Diabetes Risk Assessment + General Health Report</p>
+        <p><small id="reportDate"></small></p>
     </div>
     
-    <!-- BMI Summary -->
+    <!-- BMI Summary with SVG Progress Ring -->
     <div class="summary-card">
         <h3><i class="icofont-ruler"></i> Body Mass Index (BMI)</h3>
         <div class="bmi-display">
             <div>
-                <div class="bmi-value">{{ result.bmi }}</div>
+                <div class="bmi-value">{{ "%.1f"|format(result.bmi) }}</div>
                 <div class="bmi-category">{{ result.bmi_category }}</div>
+                <div class="mt-2">
+                    <small class="text-muted">Height: {{ user.height or 'Not set' }} cm | Weight: {{ request.form.get('weight', 'N/A') }} kg</small>
+                </div>
             </div>
-            <div>
-                <p class="mb-1"><strong>Height:</strong> {{ user.height }} cm</p>
-                <p class="mb-0"><strong>Weight:</strong> {{ request.form.get('weight') }} kg</p>
+            <div class="progress-ring-container">
+                <svg width="140" height="140">
+                    <defs>
+                        <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#13c5dd"/>
+                            <stop offset="100%" stop-color="#2ab3c9"/>
+                        </linearGradient>
+                    </defs>
+                    <circle class="progress-ring-circle-bg" cx="70" cy="70" r="60"/>
+                    <circle class="progress-ring-circle-fill" cx="70" cy="70" r="60"
+                            stroke-dasharray="377" stroke-dashoffset="377"
+                            id="bmiCircle"/>
+                </svg>
+                <div class="progress-text" id="bmiProgressText">{{ "%.1f"|format(result.bmi) }}</div>
+            </div>
+        </div>
+        <div class="mt-3">
+            <div class="progress" style="height: 8px;">
+              {% set bmi_percent = (result.bmi / 40 * 100) if (result.bmi / 40 * 100) <= 100 else 100 %}
+<div class="progress-bar" role="progressbar" style="width: {{ bmi_percent }}%; background: linear-gradient(90deg, #13c5dd, #2ab3c9);"></div>
+            </div>
+            <div class="d-flex justify-content-between mt-1">
+                <small>Underweight</small>
+                <small>Normal</small>
+                <small>Overweight</small>
+                <small>Obese</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Health Score Card -->
+    <div class="summary-card">
+        <h3><i class="icofont-star"></i> Overall Health Score</h3>
+        <div class="health-score-ring">
+            <div class="score-circle">
+                <div class="score-number" id="healthScore">{{ result.overall_score }}</div>
+            </div>
+            <div class="score-label" id="healthStatus">{{ result.overall_status }}</div>
+            <div class="confidence-bar mt-3" style="max-width: 300px; margin: 0 auto;">
+                <div class="confidence-fill" id="healthScoreBar" style="width: {{ result.overall_score }}%;"></div>
+            </div>
+            <div class="mt-2">
+                <small class="text-muted">{{ result.overall_score }}/100 - 
+                    {% if result.overall_score >= 80 %}Excellent Health!
+                    {% elif result.overall_score >= 60 %}Good - Keep it up!
+                    {% elif result.overall_score >= 40 %}Fair - Room for improvement
+                    {% else %}Needs attention - Take action today!
+                    {% endif %}
+                </small>
             </div>
         </div>
     </div>
@@ -519,97 +787,101 @@
         <h3><i class="icofont-chart-histogram"></i> Your Health Metrics</h3>
         <div class="metrics-grid">
             <div class="metric-item">
-                <div class="metric-label">Pregnancies</div>
+                <div class="metric-label">🤰 Pregnancies</div>
                 <div class="metric-value">{{ result.diabetes_input.pregnancies }}</div>
             </div>
             <div class="metric-item">
-                <div class="metric-label">Glucose</div>
-                <div class="metric-value">{{ result.diabetes_input.glucose }} <span class="metric-unit">mg/dL</span></div>
+                <div class="metric-label">🩸 Glucose</div>
+                <div class="metric-value">{{ "%.0f"|format(result.diabetes_input.glucose) }} <span class="metric-unit">mg/dL</span></div>
+                <div class="small {% if result.diabetes_input.glucose > 126 %}text-danger{% elif result.diabetes_input.glucose > 100 %}text-warning{% else %}text-success{% endif %}">
+                    {% if result.diabetes_input.glucose > 126 %}⚠️ High
+                    {% elif result.diabetes_input.glucose > 100 %}📈 Elevated
+                    {% else %}✅ Normal{% endif %}
+                </div>
             </div>
             <div class="metric-item">
-                <div class="metric-label">Blood Pressure</div>
+                <div class="metric-label">❤️ Blood Pressure</div>
                 <div class="metric-value">{{ result.diabetes_input.blood_pressure }}/{{ result.diabetes_input.bp_diastolic }} <span class="metric-unit">mmHg</span></div>
             </div>
             <div class="metric-item">
-                <div class="metric-label">Skin Thickness</div>
-                <div class="metric-value">{{ result.diabetes_input.skin_thickness }} <span class="metric-unit">mm</span></div>
+                <div class="metric-label">📏 Skin Thickness</div>
+                <div class="metric-value">{{ "%.1f"|format(result.diabetes_input.skin_thickness) }} <span class="metric-unit">mm</span></div>
             </div>
             <div class="metric-item">
-                <div class="metric-label">Insulin</div>
-                <div class="metric-value">{{ result.diabetes_input.insulin }} <span class="metric-unit">mu U/ml</span></div>
+                <div class="metric-label">💉 Insulin</div>
+                <div class="metric-value">{{ "%.0f"|format(result.diabetes_input.insulin) }} <span class="metric-unit">mu U/ml</span></div>
             </div>
             <div class="metric-item">
-                <div class="metric-label">BMI</div>
-                <div class="metric-value">{{ result.diabetes_input.bmi }}</div>
+                <div class="metric-label">⚖️ BMI</div>
+                <div class="metric-value">{{ "%.1f"|format(result.diabetes_input.bmi) }}</div>
             </div>
             <div class="metric-item">
-                <div class="metric-label">DPF</div>
-                <div class="metric-value">{{ result.diabetes_input.dpf }}</div>
+                <div class="metric-label">🧬 DPF</div>
+                <div class="metric-value">{{ "%.2f"|format(result.diabetes_input.dpf) }}</div>
             </div>
             <div class="metric-item">
-                <div class="metric-label">Age</div>
+                <div class="metric-label">🎂 Age</div>
                 <div class="metric-value">{{ result.diabetes_input.age }} <span class="metric-unit">years</span></div>
             </div>
+            {% if result.cholesterol %}
             <div class="metric-item">
-                <div class="metric-label">Cholesterol</div>
-                <div class="metric-value">{{ result.cholesterol or 'N/A' }} <span class="metric-unit">mg/dL</span></div>
+                <div class="metric-label">🫀 Cholesterol</div>
+                <div class="metric-value">{{ "%.0f"|format(result.cholesterol) }} <span class="metric-unit">mg/dL</span></div>
             </div>
+            {% endif %}
         </div>
+    </div>
+    
+    <!-- Risk Visualization Chart -->
+    <div class="chart-container">
+        <h3><i class="icofont-chart-bar-graph"></i> Risk Level Comparison</h3>
+        <canvas id="riskChart"></canvas>
     </div>
     
     <!-- Risk Assessments -->
     <h3 class="mb-3">Risk Assessments</h3>
     <div class="risk-grid">
         <!-- Diabetes Risk Card -->
-<div class="risk-card highlight">
-    <div class="risk-icon">
-        <i class="icofont-blood-drop"></i>
-    </div>
-    <div class="risk-title">
-        Diabetes 
-        <span class="badge-new">ML PREDICTED</span>
-    </div>
-    
-    <div class="model-badge">
-        <i class="icofont-brain-alt"></i> Model Accuracy: 84.89%
-    </div>
-    
-    <div class="risk-level {{ result.diabetes.risk_level|lower }}">
-        {{ result.diabetes.risk_level }}
-    </div>
-    
-    <!-- SIMPLE confidence display - exactly like hypertension -->
-    <div class="confidence-bar">
-        <div class="confidence-fill" style="width: {{ result.diabetes.confidence }}%;"></div>
-    </div>
-    <div><strong>Confidence:</strong> {{ result.diabetes.confidence }}%</div>
-    
-    <div class="mt-2"><strong>Result:</strong> {{ result.diabetes.message }}</div>
-    
-    <!-- Simple factors list -->
-    {% if result.diabetes.reasons %}
-    <div class="reasons-list">
-        <small>Factors:</small>
-        <ul class="list-unstyled">
-            {% for reason in result.diabetes.reasons[:2] %}
-            <li><i class="icofont-check-circled"></i> {{ reason }}</li>
-            {% endfor %}
-        </ul>
-    </div>
-    {% endif %}
-</div>
+        <div class="risk-card highlight">
+            <div class="risk-icon">
+                <i class="icofont-blood-drop"></i>
+            </div>
+            <div class="risk-title">
+                Diabetes Risk Assessment
+                <span class="badge-new">ML POWERED</span>
+            </div>
+            <div class="model-badge">
+                <i class="icofont-brain-alt"></i> Model Accuracy: 84.89% | Random Forest Classifier
+            </div>
+            <div class="risk-level {{ result.diabetes.risk_level|lower }}">
+                {{ result.diabetes.risk_level }} RISK
+            </div>
+            <div class="confidence-bar">
+                <div class="confidence-fill" id="diabetesConfidence" style="width: {{ result.diabetes.confidence }}%;"></div>
+            </div>
+            <div><strong>Confidence Score:</strong> {{ "%.1f"|format(result.diabetes.confidence) }}%</div>
+            <div class="mt-2"><strong>AI Analysis:</strong> {{ result.diabetes.message }}</div>
+            {% if result.diabetes.reasons and result.diabetes.reasons|length > 0 %}
+            <div class="reasons-list">
+                <small><i class="icofont-info-circle"></i> Key Risk Factors:</small>
+                <ul class="list-unstyled">
+                    {% for reason in result.diabetes.reasons[:4] %}
+                    <li><i class="icofont-check-circled"></i> {{ reason }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
         
         <!-- Hypertension Risk -->
         <div class="risk-card">
             <div class="risk-icon">
                 <i class="icofont-heart-beat-alt"></i>
             </div>
-            <div class="risk-title">Hypertension</div>
-            
+            <div class="risk-title">Hypertension Risk</div>
             <div class="risk-level {{ result.hypertension.risk_level|lower }}">
-                {{ result.hypertension.risk_level }}
+                {{ result.hypertension.risk_level }} RISK
             </div>
-            
             <div class="metric-highlight">
                 <div class="confidence-value">{{ result.hypertension.confidence }}%</div>
                 <div class="confidence-label">Confidence Score</div>
@@ -617,10 +889,24 @@
                     <div class="confidence-fill" style="width: {{ result.hypertension.confidence }}%;"></div>
                 </div>
             </div>
-            
-            {% if result.hypertension.reasons %}
+            <div class="mt-2">
+                <strong>Current BP:</strong> {{ result.diabetes_input.blood_pressure }}/{{ result.diabetes_input.bp_diastolic }} mmHg
+                <br>
+                <small class="text-muted">
+                    {% if result.diabetes_input.blood_pressure < 120 and result.diabetes_input.bp_diastolic < 80 %}
+                    ✅ Optimal
+                    {% elif result.diabetes_input.blood_pressure < 130 and result.diabetes_input.bp_diastolic < 80 %}
+                    📈 Normal
+                    {% elif result.diabetes_input.blood_pressure < 140 or result.diabetes_input.bp_diastolic < 90 %}
+                    ⚠️ Elevated
+                    {% else %}
+                    🚨 High
+                    {% endif %}
+                </small>
+            </div>
+            {% if result.hypertension.reasons and result.hypertension.reasons|length > 0 %}
             <div class="reasons-list">
-                <small>Factors:</small>
+                <small>Contributing Factors:</small>
                 <ul class="list-unstyled">
                     {% for reason in result.hypertension.reasons %}
                     <li><i class="icofont-check-circled"></i> {{ reason }}</li>
@@ -635,12 +921,10 @@
             <div class="risk-icon">
                 <i class="icofont-heart"></i>
             </div>
-            <div class="risk-title">Heart Disease</div>
-            
+            <div class="risk-title">Heart Disease Risk</div>
             <div class="risk-level {{ result.heart_disease.risk_level|lower }}">
-                {{ result.heart_disease.risk_level }}
+                {{ result.heart_disease.risk_level }} RISK
             </div>
-            
             <div class="metric-highlight">
                 <div class="confidence-value">{{ result.heart_disease.confidence }}%</div>
                 <div class="confidence-label">Confidence Score</div>
@@ -648,12 +932,11 @@
                     <div class="confidence-fill" style="width: {{ result.heart_disease.confidence }}%;"></div>
                 </div>
             </div>
-            
-            {% if result.heart_disease.reasons %}
+            {% if result.heart_disease.reasons and result.heart_disease.reasons|length > 0 %}
             <div class="reasons-list">
-                <small>Factors:</small>
+                <small>Risk Factors:</small>
                 <ul class="list-unstyled">
-                    {% for reason in result.heart_disease.reasons %}
+                    {% for reason in result.heart_disease.reasons[:3] %}
                     <li><i class="icofont-check-circled"></i> {{ reason }}</li>
                     {% endfor %}
                 </ul>
@@ -661,31 +944,46 @@
             {% endif %}
         </div>
         
-        <!-- Overall Health Score -->
+        <!-- Overall Health with Recommendations Summary -->
         <div class="risk-card">
             <div class="risk-icon">
                 <i class="icofont-star"></i>
             </div>
-            <div class="risk-title">Overall Health</div>
-            
-            <div class="risk-level" style="background: #e6fffa; color: #13c5dd; border: 1px solid #13c5dd;">
-                {{ result.overall_score }}/100
+            <div class="risk-title">Overall Health Assessment</div>
+            <div class="risk-level" style="background: linear-gradient(135deg, #e6fffa 0%, #ccf4f0 100%); color: #13c5dd;">
+                {{ result.overall_status }}
             </div>
-            
-            <div class="metric-highlight">
-                <div class="confidence-value">{{ result.overall_status }}</div>
-                <div class="confidence-label">Health Status</div>
+            <div class="metric-highlight text-center">
+                <div class="confidence-value">{{ result.overall_score }}/100</div>
+                <div class="confidence-label">Health Score</div>
             </div>
-            
-            <div class="reasons-list">
-                <small>Based on all metrics combined</small>
+            <div class="mt-3">
+                <strong>Priority Actions:</strong>
+                <ul class="mt-2 small">
+                    {% if result.diabetes.risk_level == 'High' %}
+                    <li>🔴 Immediate diabetes screening recommended</li>
+                    {% endif %}
+                    {% if result.hypertension.risk_level == 'High' %}
+                    <li>🔴 Monitor blood pressure daily</li>
+                    {% endif %}
+                    {% if result.heart_disease.risk_level == 'High' %}
+                    <li>🔴 Consult cardiologist</li>
+                    {% endif %}
+                    {% if result.bmi > 30 %}
+                    <li>🟠 Weight management program</li>
+                    {% endif %}
+                    {% if result.diabetes.risk_level == 'Low' and result.hypertension.risk_level == 'Low' and result.heart_disease.risk_level == 'Low' %}
+                    <li>✅ Maintain healthy habits</li>
+                    <li>✅ Regular check-ups every 6 months</li>
+                    {% endif %}
+                </ul>
             </div>
         </div>
     </div>
     
     <!-- Diabetes-Specific Recommendations -->
     <div class="recommendations-card">
-        <h3><i class="icofont-blood-drop"></i> Diabetes Management Recommendations</h3>
+        <h3><i class="icofont-blood-drop"></i> Diabetes Management Plan</h3>
         <ul class="recommendations-list">
             {% for rec in result.diabetes.recommendations %}
             <li>
@@ -693,6 +991,73 @@
                 {{ rec }}
             </li>
             {% endfor %}
+        </ul>
+    </div>
+    
+    <!-- Personalized Diet Plan -->
+    <div class="recommendations-card">
+        <h3><i class="icofont-vegetable"></i> Personalized Nutrition Plan</h3>
+        <ul class="recommendations-list">
+            {% if result.diabetes.risk_level == 'High' %}
+            <li><i class="icofont-ban text-danger"></i> <strong>AVOID:</strong> Sugary drinks, white bread, pastries, sweetened cereals, candy</li>
+            <li><i class="icofont-check text-success"></i> <strong>EAT MORE:</strong> Leafy greens (spinach, kale), whole grains (quinoa, oats), lean proteins (chicken, fish, tofu)</li>
+            <li><i class="icofont-fruits"></i> <strong>BEST FRUITS:</strong> Berries (strawberries, blueberries), apples, pears (in moderation)</li>
+            <li><i class="icofont-clock-time"></i> <strong>MEAL TIMING:</strong> 3 small meals + 2 healthy snacks, eat every 3-4 hours</li>
+            <li><i class="icofont-water-bottle"></i> <strong>HYDRATION:</strong> 8-10 glasses of water, avoid sugary drinks</li>
+            <li><i class="icofont-meal"></i> <strong>SAMPLE MEAL:</strong> Grilled salmon with quinoa and roasted vegetables</li>
+            {% elif result.diabetes.risk_level == 'Medium' %}
+            <li><i class="icofont-ban"></i> <strong>LIMIT:</strong> Added sugars, refined carbs, processed foods, saturated fats</li>
+            <li><i class="icofont-check"></i> <strong>FOCUS ON:</strong> High-fiber foods (beans, lentils), complex carbs, healthy fats (avocado, nuts)</li>
+            <li><i class="icofont-fruits"></i> <strong>RECOMMENDED:</strong> Berries, apples, citrus fruits, nuts, olive oil, fatty fish</li>
+            <li><i class="icofont-dumbbell"></i> <strong>PORTION CONTROL:</strong> Use smaller plates, measure portions, eat mindfully</li>
+            {% else %}
+            <li><i class="icofont-check"></i> <strong>MAINTAIN:</strong> Balanced Mediterranean-style diet</li>
+            <li><i class="icofont-fruits"></i> <strong>INCLUDE:</strong> 5+ servings of colorful fruits and vegetables daily</li>
+            <li><i class="icofont-whole-grain"></i> <strong>CHOOSE:</strong> Whole grains over refined grains (brown rice, whole wheat)</li>
+            <li><i class="icofont-dumbbell"></i> <strong>PROTEIN:</strong> Include lean protein in every meal</li>
+            {% endif %}
+        </ul>
+    </div>
+    
+    <!-- Exercise Plan -->
+    <div class="recommendations-card">
+        <h3><i class="icofont-dumbbell"></i> Custom Exercise Prescription</h3>
+        <ul class="recommendations-list">
+            {% if result.heart_disease.risk_level == 'High' or result.hypertension.risk_level == 'High' %}
+            <li><i class="icofont-walking"></i> <strong>PHASE 1 (Week 1-2):</strong> 10-15 minutes of slow walking, 3 times/day</li>
+            <li><i class="icofont-yoga"></i> <strong>PHASE 2 (Week 3-4):</strong> Gentle stretching, breathing exercises, 5-10 minutes</li>
+            <li><i class="icofont-heart-alt"></i> <strong>GOAL:</strong> Build up to 150 minutes/week of moderate activity</li>
+            <li><i class="icofont-warning"></i> <strong>⚠️ IMPORTANT:</strong> Get doctor's approval before starting any exercise program</li>
+            {% elif result.bmi > 30 %}
+            <li><i class="icofont-swimming"></i> <strong>LOW-IMPACT:</strong> Swimming, water aerobics, stationary cycling (20-30 min, 4-5x/week)</li>
+            <li><i class="icofont-running"></i> <strong>CARDIO:</strong> Brisk walking (aim for 5,000-7,000 steps/day initially)</li>
+            <li><i class="icofont-dumbbell"></i> <strong>STRENGTH:</strong> Bodyweight exercises (squats, wall push-ups) 2x/week</li>
+            {% elif result.diabetes.risk_level == 'High' %}
+            <li><i class="icofont-running"></i> <strong>AEROBIC:</strong> 30-45 minutes of brisk walking, jogging, or cycling (5 days/week)</li>
+            <li><i class="icofont-dumbbell"></i> <strong>RESISTANCE:</strong> Strength training 2-3 times/week (helps insulin sensitivity)</li>
+            <li><i class="icofont-clock-time"></i> <strong>TIMING:</strong> Exercise 1-2 hours after meals for better glucose control</li>
+            {% else %}
+            <li><i class="icofont-running"></i> <strong>CARDIO:</strong> 30-45 minutes of moderate exercise (brisk walking, jogging, cycling)</li>
+            <li><i class="icofont-dumbbell"></i> <strong>STRENGTH:</strong> 2-3 sessions of resistance training weekly</li>
+            <li><i class="icofont-yoga"></i> <strong>FLEXIBILITY:</strong> Yoga or stretching 2-3 times weekly for stress reduction</li>
+            {% endif %}
+        </ul>
+    </div>
+    
+    <!-- Lifestyle Recommendations -->
+    <div class="recommendations-card">
+        <h3><i class="icofont-sleep"></i> Lifestyle & Wellness Tips</h3>
+        <ul class="recommendations-list">
+            <li><i class="icofont-sleep"></i> <strong>Sleep:</strong> Aim for 7-8 hours of quality sleep. Poor sleep affects blood sugar and BP.</li>
+            <li><i class="icofont-water-bottle"></i> <strong>Hydration:</strong> Drink water throughout the day. Dehydration can spike blood sugar.</li>
+            <li><i class="icofont-stress"></i> <strong>Stress Management:</strong> Practice meditation, deep breathing, or mindfulness for 10 minutes daily.</li>
+            <li><i class="icofont-doctor"></i> <strong>Regular Check-ups:</strong> Schedule follow-up every 3-6 months based on risk levels.</li>
+            {% if result.diabetes.risk_level != 'Low' %}
+            <li><i class="icofont-blood-drop"></i> <strong>Monitor:</strong> Consider getting a glucometer for regular blood sugar tracking.</li>
+            {% endif %}
+            {% if result.hypertension.risk_level != 'Low' %}
+            <li><i class="icofont-heart-beat-alt"></i> <strong>Track:</strong> Monitor BP at home and maintain a log for your doctor.</li>
+            {% endif %}
         </ul>
     </div>
     
@@ -709,19 +1074,358 @@
         </ul>
     </div>
     
-    <!-- Action Buttons -->
-    <div class="action-buttons">
-        <a href="{{ url_for('health_report') }}" class="btn-primary">
-            <i class="icofont-refresh"></i> New Analysis
-        </a>
-        <a href="#" class="btn-outline" onclick="window.print()">
-            <i class="icofont-print"></i> Save Report
-        </a>
-        <a href="{{ url_for('profile') }}" class="btn-outline">
-            <i class="icofont-user"></i> Update Profile
-        </a>
+    <!-- Disclaimer -->
+    <div class="disclaimer">
+        <i class="icofont-info-circle" style="font-size: 24px;"></i>
+        <strong>Medical Disclaimer:</strong> This is an AI-powered health assessment tool based on machine learning models. The predictions are for informational purposes only and should NOT replace professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare provider for medical concerns, diagnosis, and before making any health-related decisions.
     </div>
 </div>
+
+<!-- Action Buttons -->
+<div class="action-buttons">
+    <a href="{{ url_for('health_report') }}" class="btn-primary">
+        <i class="icofont-refresh"></i> New Analysis
+    </a>
+    <!-- <button class="btn-success" onclick="downloadPDF()">
+        <i class="icofont-pdf"></i> Download PDF
+    </button> -->
+    <button class="btn-info" onclick="exportToCSV()">
+        <i class="icofont-excel"></i> Export CSV
+    </button>
+    <!-- <button class="btn-warning" onclick="shareReport()">
+        <i class="icofont-share"></i> Share Report
+    </button> -->
+    <button class="btn-outline" onclick="window.print()">
+        <i class="icofont-print"></i> Print
+    </button>
+</div>
+
+<!-- Share Modal -->
+<div class="modal fade" id="shareModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="icofont-share"></i> Share Your Health Report</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Share via Email:</label>
+                        <div class="input-group mb-3">
+                            <input type="email" id="shareEmail" class="form-control" placeholder="doctor@example.com">
+                            <button class="btn btn-primary" onclick="sendEmailReport()">Send</button>
+                        </div>
+                        <small class="text-muted">Send this report directly to your doctor or family member</small>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Share Link:</label>
+                        <div class="share-link" id="shareLink">Loading...</div>
+                        <button class="btn btn-outline-primary mt-2 w-100" onclick="copyShareLink()">
+                            <i class="icofont-copy"></i> Copy Link
+                        </button>
+                        <small class="text-muted mt-2 d-block">Anyone with this link can view your report</small>
+                    </div>
+                </div>
+                <hr>
+                <div class="text-center">
+                    <button class="btn btn-outline-secondary me-2" onclick="shareWhatsApp()">
+                        <i class="icofont-whatsapp"></i> WhatsApp
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="shareTwitter()">
+                        <i class="icofont-twitter"></i> Twitter
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast-notification" id="toast">
+    <i class="icofont-check-circled"></i> <span id="toastMessage">Report saved!</span>
+</div>
+
+<!-- Scripts -->
+<script src="{{ url_for('static', filename='plugins/jquery/jquery.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Wait for DOM to be fully loaded
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set current date
+        const reportDateElement = document.getElementById('reportDate');
+        if (reportDateElement) {
+            const now = new Date();
+            reportDateElement.innerHTML = `Generated on: ${now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} at ${now.toLocaleTimeString()}`;
+        }
+        
+        // Animate BMI Circle - only if element exists
+        const bmiCircle = document.getElementById('bmiCircle');
+        if (bmiCircle) {
+            const bmiValue = {{ result.bmi }};
+            const circumference = 2 * Math.PI * 60;
+            const offset = circumference - (Math.min(bmiValue, 40) / 40 * circumference);
+            setTimeout(() => {
+                bmiCircle.style.strokeDashoffset = offset;
+            }, 100);
+        }
+        
+        // Animate all confidence bars
+        document.querySelectorAll('.confidence-fill').forEach(bar => {
+            const width = bar.style.width;
+            bar.style.width = '0%';
+            setTimeout(() => {
+                bar.style.width = width;
+            }, 200);
+        });
+        
+        // Risk Chart - only if canvas exists
+        const canvas = document.getElementById('riskChart');
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Diabetes Risk', 'Hypertension Risk', 'Heart Disease Risk'],
+                    datasets: [{
+                        label: 'Risk Level (%)',
+                        data: [
+                            {{ result.diabetes.confidence }},
+                            {{ result.hypertension.confidence }},
+                            {{ result.heart_disease.confidence }}
+                        ],
+                        backgroundColor: 'rgba(19, 197, 221, 0.2)',
+                        borderColor: '#13c5dd',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#13c5dd',
+                        pointBorderColor: '#fff',
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                stepSize: 20,
+                                backdropColor: 'transparent'
+                            },
+                            grid: {
+                                color: '#e2e8f0'
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${context.raw}% Risk`;
+                                }
+                            }
+                        },
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Animate numbers
+        const scoreElement = document.getElementById('healthScore');
+        if (scoreElement) {
+            const targetScore = parseInt(scoreElement.innerText);
+            let currentScore = 0;
+            const increment = targetScore / 50;
+            const timer = setInterval(() => {
+                currentScore += increment;
+                if (currentScore >= targetScore) {
+                    scoreElement.innerText = targetScore;
+                    clearInterval(timer);
+                } else {
+                    scoreElement.innerText = Math.floor(currentScore);
+                }
+            }, 20);
+        }
+    });
+    
+    // PDF Download
+    function downloadPDF() {
+        showLoading(true);
+        const element = document.getElementById('report-content');
+        if (!element) return;
+        
+        const opt = {
+            margin: [0.5, 0.5, 0.5, 0.5],
+            filename: 'CureWise_Health_Report_{{ result.diabetes_input.age }}.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, letterRendering: true, useCORS: true },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(element).save().then(() => {
+            showLoading(false);
+            showToast('PDF Report downloaded successfully!');
+            if (typeof canvasConfetti !== 'undefined') {
+                canvasConfetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            }
+        }).catch(() => {
+            showLoading(false);
+            showToast('Error generating PDF');
+        });
+    }
+    
+    // Export to CSV
+    function exportToCSV() {
+        showLoading(true);
+        setTimeout(() => {
+            const data = [
+                ['=== CUREWISE HEALTH REPORT ===', ''],
+                ['Report Date', new Date().toLocaleString()],
+                ['', ''],
+                ['VITAL METRICS', ''],
+                ['Metric', 'Value', 'Status'],
+                ['Pregnancies', '{{ result.diabetes_input.pregnancies }}', ''],
+                ['Glucose (mg/dL)', '{{ result.diabetes_input.glucose }}', '{% if result.diabetes_input.glucose > 126 %}High{% elif result.diabetes_input.glucose > 100 %}Elevated{% else %}Normal{% endif %}'],
+                ['Blood Pressure (Systolic)', '{{ result.diabetes_input.blood_pressure }}', ''],
+                ['Blood Pressure (Diastolic)', '{{ result.diabetes_input.bp_diastolic }}', ''],
+                ['Skin Thickness (mm)', '{{ result.diabetes_input.skin_thickness }}', ''],
+                ['Insulin (mu U/ml)', '{{ result.diabetes_input.insulin }}', ''],
+                ['BMI', '{{ result.diabetes_input.bmi }}', '{{ result.bmi_category }}'],
+                ['Diabetes Pedigree Function', '{{ result.diabetes_input.dpf }}', ''],
+                ['Age', '{{ result.diabetes_input.age }}', ''],
+                {% if result.cholesterol %}['Cholesterol (mg/dL)', '{{ result.cholesterol }}', ''],{% endif %}
+                ['', '', ''],
+                ['RISK ASSESSMENT', '', ''],
+                ['Risk Type', 'Risk Level', 'Confidence'],
+                ['Diabetes Risk', '{{ result.diabetes.risk_level }}', '{{ result.diabetes.confidence }}%'],
+                ['Hypertension Risk', '{{ result.hypertension.risk_level }}', '{{ result.hypertension.confidence }}%'],
+                ['Heart Disease Risk', '{{ result.heart_disease.risk_level }}', '{{ result.heart_disease.confidence }}%'],
+                ['Overall Health Score', '{{ result.overall_score }}/100', '{{ result.overall_status }}']
+            ];
+            
+            let csvContent = data.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            saveAs(blob, 'CureWise_Health_Data_{{ result.diabetes_input.age }}.csv');
+            showLoading(false);
+            showToast('CSV exported successfully!');
+            if (typeof canvasConfetti !== 'undefined') {
+                canvasConfetti({ particleCount: 50, spread: 50, origin: { y: 0.6 } });
+            }
+        }, 100);
+    }
+    
+    // Share Report
+    function shareReport() {
+        const modalElement = document.getElementById('shareModal');
+        if (modalElement) {
+            const shareModal = new bootstrap.Modal(modalElement);
+            const shareLink = document.getElementById('shareLink');
+            if (shareLink) {
+                const currentUrl = window.location.href;
+                shareLink.textContent = currentUrl;
+            }
+            shareModal.show();
+        }
+    }
+    
+    function copyShareLink() {
+        const link = document.getElementById('shareLink');
+        if (link) {
+            navigator.clipboard.writeText(link.textContent);
+            showToast('Link copied to clipboard!');
+        }
+    }
+    
+    function sendEmailReport() {
+        const email = document.getElementById('shareEmail');
+        if (!email || !email.value) {
+            showToast('Please enter an email address');
+            return;
+        }
+        
+        showLoading(true);
+        const reportHtml = document.getElementById('report-content').innerHTML;
+        
+        fetch('/api/send-report-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email.value, reportHtml: reportHtml })
+        })
+        .then(response => response.json())
+        .then(data => {
+            showLoading(false);
+            if (data.success) {
+                showToast('Report sent successfully to ' + email.value);
+                const modal = bootstrap.Modal.getInstance(document.getElementById('shareModal'));
+                if (modal) modal.hide();
+                if (typeof canvasConfetti !== 'undefined') {
+                    canvasConfetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                }
+            } else {
+                showToast('Error sending report: ' + (data.error || 'Unknown error'));
+            }
+        })
+        .catch(error => {
+            showLoading(false);
+            console.error('Error:', error);
+            showToast('Error sending report. Please try again.');
+        });
+    }
+    
+    function shareWhatsApp() {
+        const url = encodeURIComponent(window.location.href);
+        const text = encodeURIComponent('Check out my health report from CureWise!');
+        window.open(`https://wa.me/?text=${text}%20${url}`, '_blank');
+    }
+    
+    function shareTwitter() {
+        const url = encodeURIComponent(window.location.href);
+        const text = encodeURIComponent('My health report from CureWise:');
+        window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank');
+    }
+    
+    // Toast notification
+    function showToast(message) {
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        if (toast && toastMessage) {
+            toastMessage.textContent = message;
+            toast.style.display = 'flex';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => {
+                    toast.style.display = 'none';
+                    toast.style.opacity = '1';
+                }, 300);
+            }, 3000);
+        }
+    }
+    
+    // Loading overlay
+    function showLoading(show) {
+        const overlay = document.getElementById('loadingOverlay');
+        if (overlay) {
+            overlay.style.display = show ? 'flex' : 'none';
+        }
+    }
+    
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'p') {
+            e.preventDefault();
+            window.print();
+        } else if (e.ctrlKey && e.key === 's') {
+            e.preventDefault();
+            downloadPDF();
+        }
+    });
+</script>
 
 <!-- Modern Footer -->
 <footer class="modern-footer">
@@ -738,7 +1442,6 @@
                     </div>
                 </div>
             </div>
-            
             <div class="col-lg-2 col-md-6">
                 <div class="footer-widget">
                     <h4>Predict</h4>
@@ -749,7 +1452,6 @@
                     </ul>
                 </div>
             </div>
-            
             <div class="col-lg-2 col-md-6">
                 <div class="footer-widget">
                     <h4>Support</h4>
@@ -761,7 +1463,6 @@
                     </ul>
                 </div>
             </div>
-            
             <div class="col-lg-4">
                 <div class="footer-widget">
                     <h4>Get in Touch</h4>
@@ -773,7 +1474,6 @@
                 </div>
             </div>
         </div>
-        
         <div class="footer-bottom">
             <div class="row">
                 <div class="col-lg-12 text-center">
@@ -783,9 +1483,5 @@
         </div>
     </div>
 </footer>
-
-<!-- Scripts -->
-<script src="{{ url_for('static', filename='plugins/jquery/jquery.js') }}"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
     <!-- Icon Fonts -->
     <link rel="stylesheet" href="{{ url_for('static', filename='plugins/icofont/icofont.min.css') }}">
     <style>
-        /* Using your exact theme colors */
+        /* Enhanced Styles */
         .report-container {
             max-width: 900px;
             margin: 50px auto;
@@ -24,11 +24,36 @@
             border-radius: 20px;
             margin-bottom: 30px;
             text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .report-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
         }
         
         .report-header h1 {
             color: white;
             margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .report-header p {
+            position: relative;
+            z-index: 1;
         }
         
         .profile-summary {
@@ -38,15 +63,21 @@
             margin-bottom: 30px;
             box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
             border: 1px solid #e2e8f0;
+            transition: transform 0.3s;
+        }
+        
+        .profile-summary:hover {
+            transform: translateY(-3px);
         }
         
         .profile-summary h3 {
             display: flex;
             align-items: center;
-            gap: 10px;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
             margin-bottom: 20px;
             color: #0F172A;
-            font-family: 'Plus Jakarta Sans', sans-serif;
         }
         
         .profile-summary h3 i {
@@ -61,10 +92,16 @@
         }
         
         .summary-item {
-            background: #f8fafc;
+            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
             padding: 15px;
             border-radius: 12px;
             border: 1px solid #e2e8f0;
+            transition: all 0.3s;
+        }
+        
+        .summary-item:hover {
+            border-color: #13c5dd;
+            transform: translateY(-2px);
         }
         
         .summary-label {
@@ -82,9 +119,9 @@
         }
         
         .info-box {
-            background: rgba(19, 197, 221, 0.1);
+            background: linear-gradient(135deg, rgba(19, 197, 221, 0.1) 0%, rgba(19, 197, 221, 0.05) 100%);
             border: 1px solid #13c5dd;
-            border-radius: 10px;
+            border-radius: 12px;
             padding: 15px;
             margin-top: 20px;
             display: flex;
@@ -93,7 +130,7 @@
         }
         
         .info-box i {
-            font-size: 24px;
+            font-size: 28px;
             color: #13c5dd;
         }
         
@@ -116,18 +153,24 @@
             border-bottom: 1px solid #e2e8f0;
         }
         
+        .form-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
         .form-section h4 {
             display: flex;
             align-items: center;
             gap: 10px;
             margin-bottom: 20px;
             color: #0F172A;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 20px;
         }
         
         .form-section h4 i {
             color: #13c5dd;
-            font-size: 20px;
+            font-size: 22px;
         }
         
         .form-row {
@@ -142,7 +185,7 @@
         
         .form-group label {
             display: block;
-            margin-bottom: 5px;
+            margin-bottom: 8px;
             font-weight: 600;
             color: #0F172A;
             font-size: 14px;
@@ -151,20 +194,20 @@
         .form-group small {
             display: block;
             color: #94a3b8;
-            font-size: 12px;
-            margin-top: 4px;
+            font-size: 11px;
+            margin-top: 5px;
         }
         
         .form-group input,
         .form-group select,
         .form-group textarea {
             width: 100%;
-            padding: 12px;
+            padding: 12px 15px;
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            font-size: 16px;
+            border-radius: 12px;
+            font-size: 15px;
             transition: all 0.3s ease;
-            font-family: 'Inter', sans-serif;
+            background: #ffffff;
         }
         
         .form-group input:focus,
@@ -177,7 +220,7 @@
         
         .btn-analyze {
             width: 100%;
-            padding: 15px;
+            padding: 16px;
             background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
             color: white;
             border: none;
@@ -186,42 +229,68 @@
             font-weight: 600;
             cursor: pointer;
             transition: all 0.3s ease;
-            margin-top: 20px;
+            margin-top: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
         }
         
         .btn-analyze:hover {
             transform: translateY(-2px);
-            box-shadow: 0 20px 40px -12px rgba(19, 197, 221, 0.3);
+            box-shadow: 0 20px 40px -12px rgba(19, 197, 221, 0.4);
+        }
+        
+        .btn-analyze:active {
+            transform: translateY(0);
         }
         
         .btn-use-profile {
-            padding: 8px 16px;
-            background: transparent;
-            border: 1px solid #13c5dd;
-            color: #13c5dd;
+            padding: 8px 20px;
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            border: none;
+            color: white;
             border-radius: 50px;
-            font-size: 14px;
+            font-size: 13px;
             cursor: pointer;
             transition: all 0.3s ease;
-            margin-left: 10px;
+            font-weight: 600;
         }
         
         .btn-use-profile:hover {
-            background: rgba(19, 197, 221, 0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(19, 197, 221, 0.3);
         }
         
         .normal-range {
-            font-size: 12px;
+            font-size: 11px;
             color: #10b981;
+            display: inline-block;
+            margin-left: 5px;
         }
         
         .badge-info {
-            background: #e0f2fe;
-            color: #0369a1;
-            padding: 2px 8px;
-            border-radius: 12px;
+            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 50px;
             font-size: 11px;
-            margin-left: 5px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        .loading-spinner {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 50px;
+            z-index: 9999;
+            font-weight: 600;
         }
         
         @media (max-width: 768px) {
@@ -230,74 +299,151 @@
             }
             .form-row {
                 grid-template-columns: 1fr;
+                gap: 15px;
             }
+            .profile-summary h3 {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .report-container {
+                margin: 20px auto;
+                padding: 15px;
+            }
+            .report-header {
+                padding: 30px 20px;
+            }
+            .report-header h1 {
+                font-size: 24px;
+            }
+        }
+        
+        /* Tooltip styles */
+        .tooltip-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            background: #94a3b8;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            font-size: 11px;
+            line-height: 16px;
+            margin-left: 5px;
+            cursor: help;
+        }
+        
+        /* Progress indicator */
+        .form-progress {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            padding: 0 20px;
+        }
+        
+        .progress-step {
+            text-align: center;
+            flex: 1;
+            position: relative;
+        }
+        
+        .progress-step .step-number {
+            width: 30px;
+            height: 30px;
+            background: #e2e8f0;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+        
+        .progress-step.active .step-number {
+            background: #13c5dd;
+            color: white;
+        }
+        
+        .progress-step .step-label {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        
+        .progress-step.active .step-label {
+            color: #13c5dd;
+            font-weight: 600;
         }
     </style>
 </head>
 <body>
 
-<!-- Modern Header Start - with cyan top bar -->
+<!-- Modern Header -->
 <header class="modern-header">
-  <div class="top-bar" style="background: #13c5dd;">
-    <div class="container">
-      <div class="row align-items-center">
-        <div class="col-md-6">
-          <div class="contact-info">
-            <span><i class="icofont-envelope"></i> support@curewise.com</span>
-            <span class="ms-3"><i class="icofont-ui-clock"></i> 24/7 AI Health Platform</span>
-          </div>
+    <div class="top-bar" style="background: #13c5dd;">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="contact-info">
+                        <span><i class="icofont-envelope"></i> support@curewise.com</span>
+                        <span class="ms-3"><i class="icofont-ui-clock"></i> 24/7 AI Health Platform</span>
+                    </div>
+                </div>
+                <div class="col-md-6 text-end">
+                    <div class="emergency">
+                        <i class="icofont-phone-circle"></i>
+                        <span class="fw-bold">Emergency: +1-800-CUREWISE</span>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="col-md-6 text-end">
-          <div class="emergency">
-            <i class="icofont-phone-circle"></i>
-            <span class="fw-bold">Emergency: +1-800-CUREWISE</span>
-          </div>
-        </div>
-      </div>
     </div>
-  </div>
-  
-  <nav class="navbar navbar-expand-lg">
-    <div class="container">
-      <a class="navbar-brand" href="{{ url_for('home') }}">
-        <span class="brand-text">CURE<span class="text-accent">WISE</span></span>
-      </a>
-      
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
-        <span class="icofont-navigation-menu"></span>
-      </button>
-      
-      <div class="collapse navbar-collapse" id="navbarMain">
-        <ul class="navbar-nav ms-auto">
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
-          <li class="nav-item"><a class="nav-link " href="{{ url_for('profile') }}">Profile</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
-<li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
-          
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-              <i class="icofont-user"></i> {{ session.user_name or 'User' }}
+    
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('home') }}">
+                <span class="brand-text">CURE<span class="text-accent">WISE</span></span>
             </a>
-            <ul class="dropdown-menu dropdown-menu-end">
-              <li><a class="dropdown-item" href="{{ url_for('dashboard') }}">Dashboard</a></li>
-              <li><a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a></li>
-              <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li>
-            </ul>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </nav>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+                <span class="icofont-navigation-menu"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                            <i class="icofont-user"></i> {{ session.user_name or 'User' }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
 </header>
+
+<!-- Loading Spinner -->
+<div class="loading-spinner" id="loadingSpinner">
+    <i class="icofont-spinner-alt-5"></i> Analyzing your health data...
+</div>
 
 <!-- Report Form Content -->
 <div class="report-container">
     <div class="report-header">
         <h1><i class="icofont-heart-beat-alt"></i> Complete Health Analysis</h1>
-        <p>Diabetes Risk Assessment + General Health Report</p>
+        <p>Advanced Diabetes Risk Assessment + Complete Health Report</p>
+        <p><small><i class="icofont-brain-alt"></i> Powered by ML Model (84.89% accuracy)</small></p>
     </div>
     
     <!-- Profile Summary Card -->
@@ -305,7 +451,7 @@
         <h3>
             <i class="icofont-user"></i> Your Profile Summary
             <button class="btn-use-profile" onclick="fillFromProfile()">
-                <i class="icofont-ui-user"></i> Use My Profile Data
+                <i class="icofont-ui-user"></i> Use Profile Data
             </button>
         </h3>
         <div class="summary-grid">
@@ -328,178 +474,142 @@
         </div>
         <div class="info-box">
             <i class="icofont-info-circle"></i>
-            <p>We've added diabetes-specific fields below. Fill them for accurate diabetes risk prediction.</p>
+            <p><strong>Enhanced Diabetes Assessment:</strong> Fill in all fields below for the most accurate ML-powered prediction. The model analyzes 8 key factors with 84.89% accuracy.</p>
         </div>
     </div>
     
     <!-- Health Report Form -->
-    <form class="report-form" method="POST" action="{{ url_for('health_report') }}">
-        <!-- Diabetes-Specific Section (NEW) -->
+    <form class="report-form" method="POST" action="{{ url_for('health_report') }}" id="healthForm" onsubmit="showLoading()">
+        <!-- Diabetes-Specific Section -->
         <div class="form-section">
-            <h4><i class="icofont-blood-drop"></i> Diabetes Risk Assessment <span class="badge-info">NEW</span></h4>
+            <h4>
+                <i class="icofont-blood-drop"></i> 
+                Diabetes Risk Assessment 
+                <span class="badge-info">ML PREDICTED</span>
+            </h4>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Pregnancies</label>
-                    <input type="number" name="pregnancies" id="pregnancies" min="0" max="20" 
+                    <label>🤰 Pregnancies</label>
+                    <input type="number" name="pregnancies" id="pregnancies" min="0" max="20" step="1"
                            value="{{ request.form.get('pregnancies') or user.get('pregnancies', '') }}" 
                            placeholder="e.g., 2" required>
                     <small>Number of times pregnant</small>
                 </div>
                 <div class="form-group">
-                    <label>Glucose Level (mg/dL)</label>
+                    <label>🩸 Glucose Level <span class="tooltip-icon" title="Fasting blood glucose level">?</span></label>
                     <input type="number" name="glucose" id="glucose" min="0" max="300" step="0.1"
                            value="{{ request.form.get('glucose') or user.get('blood_sugar', '') }}" 
                            placeholder="e.g., 120" required>
-                    <small>Normal: 70-140 <span class="normal-range">✓</span></small>
+                    <small>Normal: 70-140 mg/dL <span class="normal-range">✓</span></small>
                 </div>
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Blood Pressure (mmHg)</label>
+                    <label>❤️ Blood Pressure (Systolic)</label>
                     <input type="number" name="bp_systolic" id="bp_systolic" min="0" max="200"
                            value="{{ request.form.get('bp_systolic') or user.get('bp_systolic', '') }}" 
-                           placeholder="Systolic (e.g., 120)" required>
-                    <small>Systolic pressure</small>
+                           placeholder="e.g., 120" required>
+                    <small>Top number - pressure when heart beats</small>
                 </div>
                 <div class="form-group">
-                    <label>Diastolic (mmHg)</label>
+                    <label>❤️ Blood Pressure (Diastolic)</label>
                     <input type="number" name="bp_diastolic" id="bp_diastolic" min="0" max="200"
                            value="{{ request.form.get('bp_diastolic') or user.get('bp_diastolic', '') }}" 
-                           placeholder="Diastolic (e.g., 80)" required>
-                    <small>Diastolic pressure</small>
+                           placeholder="e.g., 80" required>
+                    <small>Bottom number - pressure between beats</small>
                 </div>
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Skin Thickness (mm)</label>
+                    <label>📏 Skin Thickness (mm)</label>
                     <input type="number" name="skin_thickness" id="skin_thickness" min="0" max="100" step="0.1"
                            value="{{ request.form.get('skin_thickness') or '20' }}" 
                            placeholder="e.g., 20" required>
-                    <small>Triceps skin fold thickness</small>
+                    <small>Triceps skin fold thickness measurement</small>
                 </div>
                 <div class="form-group">
-                    <label>Insulin Level (mu U/ml)</label>
+                    <label>💉 Insulin Level</label>
                     <input type="number" name="insulin" id="insulin" min="0" max="1000" step="0.1"
                            value="{{ request.form.get('insulin') or '80' }}" 
                            placeholder="e.g., 80" required>
-                    <small>2-Hour serum insulin</small>
+                    <small>2-Hour serum insulin (mu U/ml)</small>
                 </div>
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label>BMI (Body Mass Index)</label>
+                    <label>⚖️ BMI (Body Mass Index)</label>
                     <input type="number" name="bmi" id="bmi" min="10" max="70" step="0.1"
                            value="{{ request.form.get('bmi') or user.get('bmi', '') }}" 
                            placeholder="e.g., 25.5" required>
                     <small>Weight(kg) / Height(m)²</small>
                 </div>
                 <div class="form-group">
-                    <label>Diabetes Pedigree Function</label>
+                    <label>🧬 Diabetes Pedigree Function</label>
                     <input type="number" name="dpf" id="dpf" min="0" max="3" step="0.01"
                            value="{{ request.form.get('dpf') or '0.5' }}" 
                            placeholder="e.g., 0.5" required>
-                    <small>Diabetes family history score</small>
+                    <small>Family history score (0-2.5)</small>
                 </div>
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Age</label>
+                    <label>🎂 Age</label>
                     <input type="number" name="age" id="age" min="1" max="120" 
                            value="{{ request.form.get('age') or user.get('age', '') }}" 
                            placeholder="e.g., 35" required>
-                    <small>Your current age</small>
+                    <small>Your current age in years</small>
                 </div>
             </div>
         </div>
         
-        <!-- Existing Health Report Sections -->
-        <div class="form-section">
-            <h4><i class="icofont-heart"></i> Current Blood Pressure (already entered above)</h4>
-            <p class="text-muted small">Values from diabetes section will be used</p>
-        </div>
-        
+        <!-- Additional Blood Tests -->
         <div class="form-section">
             <h4><i class="icofont-blood"></i> Additional Blood Tests</h4>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Cholesterol (mg/dL)</label>
-                    <input type="number" name="cholesterol" value="{{ user.cholesterol or '' }}" step="0.1" placeholder="180">
+                    <label>🫀 Cholesterol (mg/dL)</label>
+                    <input type="number" name="cholesterol" id="cholesterol" 
+                           value="{{ user.cholesterol or '' }}" step="0.1" 
+                           placeholder="e.g., 180">
+                    <small>Total cholesterol - Normal: &lt;200 mg/dL</small>
                 </div>
             </div>
         </div>
         
+        <!-- Current Weight -->
         <div class="form-section">
             <h4><i class="icofont-weight-scale"></i> Current Weight</h4>
             <div class="form-row">
                 <div class="form-group">
                     <label>Weight (kg)</label>
-                    <input type="number" name="weight" value="{{ user.weight or '' }}" step="0.1" placeholder="70" required>
+                    <input type="number" name="weight" id="weight" 
+                           value="{{ user.weight or '' }}" step="0.1" 
+                           placeholder="e.g., 70" required>
+                    <small>Current weight in kilograms</small>
+                </div>
+                <div class="form-group">
+                    <label>Height (from profile)</label>
+                    <input type="text" value="{{ user.height or 'Not set' }} cm" disabled style="background: #f8fafc;">
+                    <small>Update height in profile if needed</small>
                 </div>
             </div>
         </div>
         
+        <!-- Symptoms -->
         <div class="form-section">
             <h4><i class="icofont-stethoscope"></i> Symptoms (Optional)</h4>
             <div class="form-group">
-                <textarea name="symptoms" rows="3" placeholder="Describe any symptoms you're experiencing (e.g., fatigue, headache, shortness of breath, frequent urination, excessive thirst)"></textarea>
+                <textarea name="symptoms" rows="3" placeholder="Describe any symptoms you're experiencing (e.g., fatigue, headache, shortness of breath, frequent urination, excessive thirst, blurred vision)"></textarea>
+                <small>Your symptoms will be considered in the recommendations</small>
             </div>
         </div>
         
         <button type="submit" class="btn-analyze">
             <i class="icofont-chart-line"></i> Complete Health Analysis
+            <i class="icofont-arrow-right"></i>
         </button>
     </form>
 </div>
-
-<!-- JavaScript to fill from profile -->
-<script>
-function fillFromProfile() {
-    {% if user %}
-    // Fill diabetes-specific fields
-    {% if user.get('age') %}
-    document.getElementById('age').value = "{{ user.get('age', '') }}";
-    {% endif %}
-    
-    {% if user.get('bmi') %}
-    document.getElementById('bmi').value = "{{ user.get('bmi', '') }}";
-    {% endif %}
-    
-    {% if user.get('blood_sugar') %}
-    document.getElementById('glucose').value = "{{ user.get('blood_sugar', '') }}";
-    {% endif %}
-    
-    {% if user.get('bp_systolic') %}
-    document.getElementById('bp_systolic').value = "{{ user.get('bp_systolic', '') }}";
-    {% endif %}
-    
-    {% if user.get('bp_diastolic') %}
-    document.getElementById('bp_diastolic').value = "{{ user.get('bp_diastolic', '') }}";
-    {% endif %}
-    
-    alert('Profile data loaded! Review and adjust if needed.');
-    {% endif %}
-}
-
-// Add input validation
-document.addEventListener('DOMContentLoaded', function() {
-    const inputs = document.querySelectorAll('input[type="number"]');
-    inputs.forEach(input => {
-        input.addEventListener('change', function() {
-            const min = parseFloat(this.min);
-            const max = parseFloat(this.max);
-            const value = parseFloat(this.value);
-            
-            if (value < min) {
-                this.value = min;
-                alert(`Minimum value is ${min}`);
-            } else if (value > max) {
-                this.value = max;
-                alert(`Maximum value is ${max}`);
-            }
-        });
-    });
-});
-</script>
 
 <!-- Modern Footer -->
 <footer class="modern-footer">
@@ -555,7 +665,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <div class="footer-bottom">
             <div class="row">
                 <div class="col-lg-12 text-center">
-                    <p class="copyright">&copy; 2025 CureWise. All rights reserved.</p>
+                    <p class="copyright">&copy; 2025 CureWise. All rights reserved. | AI-Powered Health Platform</p>
                 </div>
             </div>
         </div>
@@ -565,39 +675,146 @@ document.addEventListener('DOMContentLoaded', function() {
 <!-- Scripts -->
 <script src="{{ url_for('static', filename='plugins/jquery/jquery.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<!-- Live BMI Calculator -->
-<script>
-function calculateBMI() {
-    const weight = document.getElementById('weight').value;
-    const height = document.getElementById('height')?.value || "{{ user.height }}";
-    
-    if (weight && height && height > 0) {
-        const heightM = height / 100;
-        const bmi = (weight / (heightM * heightM)).toFixed(1);
-        document.getElementById('bmi').value = bmi;
-        
-        // Show BMI category
-        let category = '';
-        if (bmi < 18.5) category = 'Underweight';
-        else if (bmi < 25) category = 'Normal';
-        else if (bmi < 30) category = 'Overweight';
-        else category = 'Obese';
-        
-        // Create or update BMI indicator
-        let indicator = document.getElementById('bmi-indicator');
-        if (!indicator) {
-            indicator = document.createElement('small');
-            indicator.id = 'bmi-indicator';
-            document.getElementById('bmi').parentNode.appendChild(indicator);
-        }
-        indicator.innerHTML = ` (${category})`;
-        indicator.style.color = category === 'Normal' ? '#10b981' : '#f59e0b';
-    }
-}
 
-// Add event listeners
-document.getElementById('weight').addEventListener('input', calculateBMI);
-document.getElementById('height')?.addEventListener('input', calculateBMI);
+<script>
+    // Fill from profile function (fixed)
+    function fillFromProfile() {
+        {% if user %}
+            // Fill age
+            {% if user.get('age') %}
+                const ageField = document.getElementById('age');
+                if (ageField) ageField.value = "{{ user.get('age', '') }}";
+            {% endif %}
+            
+            // Fill BMI
+            {% if user.get('bmi') %}
+                const bmiField = document.getElementById('bmi');
+                if (bmiField) bmiField.value = "{{ user.get('bmi', '') }}";
+            {% endif %}
+            
+            // Fill glucose
+            {% if user.get('blood_sugar') %}
+                const glucoseField = document.getElementById('glucose');
+                if (glucoseField) glucoseField.value = "{{ user.get('blood_sugar', '') }}";
+            {% endif %}
+            
+            // Fill BP systolic
+            {% if user.get('bp_systolic') %}
+                const bpSystolicField = document.getElementById('bp_systolic');
+                if (bpSystolicField) bpSystolicField.value = "{{ user.get('bp_systolic', '') }}";
+            {% endif %}
+            
+            // Fill BP diastolic
+            {% if user.get('bp_diastolic') %}
+                const bpDiastolicField = document.getElementById('bp_diastolic');
+                if (bpDiastolicField) bpDiastolicField.value = "{{ user.get('bp_diastolic', '') }}";
+            {% endif %}
+            
+            // Fill weight
+            {% if user.get('weight') %}
+                const weightField = document.getElementById('weight');
+                if (weightField) weightField.value = "{{ user.get('weight', '') }}";
+            {% endif %}
+            
+            // Fill cholesterol
+            {% if user.get('cholesterol') %}
+                const cholesterolField = document.getElementById('cholesterol');
+                if (cholesterolField) cholesterolField.value = "{{ user.get('cholesterol', '') }}";
+            {% endif %}
+            
+            // Show success message
+            alert('✅ Profile data loaded successfully! Review and adjust if needed.');
+        {% else %}
+            alert('⚠️ No profile data found. Please update your profile first.');
+        {% endif %}
+    }
+    
+    // Show loading spinner on form submit
+    function showLoading() {
+        const spinner = document.getElementById('loadingSpinner');
+        if (spinner) {
+            spinner.style.display = 'block';
+        }
+        return true;
+    }
+    
+    // Input validation (fixed - no height field)
+    document.addEventListener('DOMContentLoaded', function() {
+        // Validate number inputs
+        const inputs = document.querySelectorAll('input[type="number"]');
+        inputs.forEach(input => {
+            input.addEventListener('change', function() {
+                const min = parseFloat(this.min);
+                const max = parseFloat(this.max);
+                const value = parseFloat(this.value);
+                
+                if (!isNaN(value)) {
+                    if (!isNaN(min) && value < min) {
+                        this.value = min;
+                        alert(`⚠️ Minimum value is ${min}`);
+                    } else if (!isNaN(max) && value > max) {
+                        this.value = max;
+                        alert(`⚠️ Maximum value is ${max}`);
+                    }
+                }
+            });
+        });
+        
+        // Auto-calculate BMI when weight is entered (if height is available)
+        const weightInput = document.getElementById('weight');
+        const bmiInput = document.getElementById('bmi');
+        const heightValue = "{{ user.height }}";
+        
+        if (weightInput && bmiInput && heightValue && heightValue !== 'Not set') {
+            weightInput.addEventListener('input', function() {
+                const weight = parseFloat(this.value);
+                const height = parseFloat(heightValue);
+                
+                if (!isNaN(weight) && !isNaN(height) && height > 0) {
+                    const heightM = height / 100;
+                    const bmi = (weight / (heightM * heightM)).toFixed(1);
+                    bmiInput.value = bmi;
+                    
+                    // Show BMI category hint
+                    let category = '';
+                    if (bmi < 18.5) category = 'Underweight';
+                    else if (bmi < 25) category = 'Normal';
+                    else if (bmi < 30) category = 'Overweight';
+                    else category = 'Obese';
+                    
+                    // Add hint if not exists
+                    let hint = document.getElementById('bmi-hint');
+                    if (!hint) {
+                        hint = document.createElement('small');
+                        hint.id = 'bmi-hint';
+                        hint.style.display = 'block';
+                        hint.style.marginTop = '5px';
+                        bmiInput.parentNode.appendChild(hint);
+                    }
+                    hint.innerHTML = `📊 Category: ${category}`;
+                    hint.style.color = category === 'Normal' ? '#10b981' : '#f59e0b';
+                }
+            });
+        }
+        
+        // Add placeholder text for better UX
+        const textarea = document.querySelector('textarea[name="symptoms"]');
+        if (textarea && !textarea.value) {
+            textarea.placeholder = "Examples: excessive thirst, frequent urination, fatigue, blurred vision, numbness in feet, slow-healing wounds";
+        }
+    });
+    
+    // Prevent double submit
+    let isSubmitting = false;
+    document.getElementById('healthForm')?.addEventListener('submit', function(e) {
+        if (isSubmitting) {
+            e.preventDefault();
+            return false;
+        }
+        isSubmitting = true;
+        showLoading();
+        return true;
+    });
 </script>
 </body>
 </html>
