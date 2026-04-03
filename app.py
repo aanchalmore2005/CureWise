@@ -397,7 +397,6 @@ def health_report():
                 pass
         
         if request.method == 'POST':
-            # DEBUG: Print to see if we're in POST
             print("="*50)
             print("📝 FORM SUBMITTED!")
             print("="*50)
@@ -419,16 +418,32 @@ def health_report():
                 weight = float(request.form.get('weight', 70))
                 symptoms = request.form.get('symptoms', '')
                 
-                print(f"📊 Form data received:")
-                print(f"   Glucose: {glucose}, BMI: {bmi}, Age: {age_input}")
+                print(f"📊 Data: Glucose={glucose}, BMI={bmi}, Age={age_input}")
                 
-                # Make diabetes prediction
+                                 # Make diabetes prediction
                 diabetes_result = diabetes_predictor.predict(
                     pregnancies, glucose, bp_systolic, 
                     skin_thickness, insulin, bmi, dpf, age_input
                 )
                 
-                print(f"✅ Prediction result: {diabetes_result.get('risk_level')}")
+                print(f"✅ Raw Prediction: {diabetes_result.get('risk_level')}")
+                
+                # Get diabetes confidence
+                diabetes_confidence = diabetes_result.get('confidence', 50)
+                
+                # APPLY CONSISTENT RISK THRESHOLDS (Low:0-35%, Medium:36-65%, High:66-100%)
+                if diabetes_confidence <= 35:
+                    diabetes_risk_level = "Low"
+                elif diabetes_confidence <= 65:
+                    diabetes_risk_level = "Medium"
+                else:
+                    diabetes_risk_level = "High"
+                
+                # Override the result with consistent thresholds
+                diabetes_result['risk_level'] = diabetes_risk_level
+                diabetes_result['confidence'] = diabetes_confidence
+                
+                print(f"✅ Adjusted Prediction: {diabetes_risk_level} ({diabetes_confidence}%)")
                 
                 # Calculate BMI category
                 bmi_category = "Normal"
@@ -439,24 +454,62 @@ def health_report():
                 elif bmi < 18.5:
                     bmi_category = "Underweight"
                 
-                # Hypertension risk
-                hypertension_risk = "Low"
+                # Hypertension risk calculation
                 hypertension_confidence = 30
                 hypertension_reasons = ["Blood pressure is within normal range"]
                 
                 if bp_systolic >= 140 or bp_diastolic >= 90:
-                    hypertension_risk = "High"
                     hypertension_confidence = 85
                     hypertension_reasons = ["Blood pressure is in hypertensive range (≥140/90)"]
                 elif bp_systolic >= 130 or bp_diastolic >= 80:
-                    hypertension_risk = "Medium"
                     hypertension_confidence = 60
                     hypertension_reasons = ["Blood pressure is elevated (130-139/80-89)"]
                 
-                # Heart disease risk
-                heart_disease_risk = "Low"
-                heart_disease_confidence = 30
+                # Apply consistent thresholds for hypertension
+                if hypertension_confidence <= 35:
+                    hypertension_risk = "Low"
+                elif hypertension_confidence <= 65:
+                    hypertension_risk = "Medium"
+                else:
+                    hypertension_risk = "High"
+                
+                # Heart disease risk calculation
+                risk_factors = 0
                 heart_disease_reasons = []
+                
+                if bmi > 30:
+                    risk_factors += 1
+                    heart_disease_reasons.append("High BMI (>30)")
+                if cholesterol and cholesterol > 240:
+                    risk_factors += 1
+                    heart_disease_reasons.append("High cholesterol (>240 mg/dL)")
+                if bp_systolic > 140:
+                    risk_factors += 1
+                    heart_disease_reasons.append("High blood pressure")
+                if age_input > 50:
+                    risk_factors += 1
+                    heart_disease_reasons.append("Age over 50")
+                if diabetes_result.get('prediction') == 1:
+                    risk_factors += 2
+                    heart_disease_reasons.append("Diabetes increases heart disease risk")
+                
+                # Calculate heart confidence based on risk factors
+                if risk_factors >= 4:
+                    heart_confidence = 85
+                elif risk_factors >= 2:
+                    heart_confidence = 55
+                else:
+                    heart_confidence = 25
+                    if not heart_disease_reasons:
+                        heart_disease_reasons = ["No major risk factors detected"]
+                
+                # Apply consistent thresholds for heart disease
+                if heart_confidence <= 35:
+                    heart_disease_risk = "Low"
+                elif heart_confidence <= 65:
+                    heart_disease_risk = "Medium"
+                else:
+                    heart_disease_risk = "High"
                 
                 risk_factors = 0
                 if bmi > 30:
@@ -601,11 +654,12 @@ def health_report():
                 
                 # Return the results page
                 print("📄 Rendering results page...")
+                from datetime import datetime as dt
                 return render_template('report_result.html', 
                                      user=user_data, 
                                      result=result,
                                      request=request,
-                                     datetime=datetime)
+                                     datetime=dt)
                 
             except Exception as e:
                 print(f"❌ Error in POST processing: {str(e)}")
@@ -1199,6 +1253,53 @@ def send_report_email():
     except Exception as e:
         print(f"Email error: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================
+# AI RECOMMENDATIONS ENDPOINT
+# ============================================
+
+from modules.ai_recommendations import AIRecommendationEngine
+
+# Initialize AI engine
+ai_engine = AIRecommendationEngine()
+
+@app.route('/api/get-ai-recommendations', methods=['POST'])
+@login_required
+def get_ai_recommendations():
+    """Get AI-powered personalized recommendations"""
+    try:
+        data = request.json
+        
+        # Extract health data
+        health_data = {
+            'diabetes_risk': data.get('diabetes_risk', 'Low'),
+            'diabetes_confidence': data.get('diabetes_confidence', 50),
+            'hypertension_risk': data.get('hypertension_risk', 'Low'),
+            'heart_risk': data.get('heart_risk', 'Low'),
+            'bmi': data.get('bmi', 25),
+            'bmi_category': data.get('bmi_category', 'Normal'),
+            'age': data.get('age', 30),
+            'glucose': data.get('glucose', 100),
+            'bp_systolic': data.get('bp_systolic', 120),
+            'bp_diastolic': data.get('bp_diastolic', 80)
+        }
+        
+        # Generate AI recommendations
+        recommendations = ai_engine.generate_all_recommendations(health_data)
+        
+        return jsonify({
+            'success': True,
+            'recommendations': recommendations
+        })
+        
+    except Exception as e:
+        print(f"AI recommendations error: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
 
 if __name__ == '__main__':
     print("\n" + "="*60)
