@@ -272,28 +272,19 @@
         </div>
       </div>
       
+
       <div class="col-lg-2 col-md-6">
         <div class="footer-widget">
           <h4>Predict</h4>
           <ul>
-            <li><a href="#">Lung X-Ray</a></li>
-            <li><a href="#">Health Report</a></li>
+            <li><a href="{{ url_for('lung_analysis') }}">Lung X-Ray</a></li>
+            <li><a href="{{ url_for('health_report') }}">Health Report</a></li>
             <li><a href="{{ url_for('history') }}">My History</a></li>
           </ul>
         </div>
       </div>
       
-      <div class="col-lg-2 col-md-6">
-        <div class="footer-widget">
-          <h4>Support</h4>
-          <ul>
-            <li><a href="#">Terms & Conditions</a></li>
-            <li><a href="#">Privacy Policy</a></li>
-            <li><a href="#">FAQs</a></li>
-            <li><a href="{{ url_for('contact') }}">Contact Us</a></li>
-          </ul>
-        </div>
-      </div>
+
       
       <div class="col-lg-4">
         <div class="footer-widget">

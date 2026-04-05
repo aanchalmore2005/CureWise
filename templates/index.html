@@ -155,7 +155,7 @@
           <h3>Prediction History</h3>
           <p>Access past predictions, track health trends, and download detailed PDF reports.</p>
           {% if session.user_id %}
-            <a href="#" class="feature-link">View History <i class="icofont-simple-right"></i></a>
+            <a href="{{ url_for('history') }}" class="feature-link">View History <i class="icofont-simple-right"></i></a>
           {% else %}
             <a href="{{ url_for('login') }}" class="feature-link">Login to View <i class="icofont-simple-right"></i></a>
           {% endif %}
@@ -380,14 +380,14 @@
         <div class="footer-widget">
           <h4>Predict</h4>
           <ul>
-            <li><a href="#">Lung X-Ray</a></li>
-            <li><a href="#">Health Report</a></li>
+            <li><a href="{{ url_for('lung_analysis') }}">Lung X-Ray</a></li>
+            <li><a href="{{ url_for('health_report') }}">Health Report</a></li>
             <li><a href="{{ url_for('history') }}">My History</a></li>
           </ul>
         </div>
       </div>
       
-      <div class="col-lg-2 col-md-6">
+      <!-- <div class="col-lg-2 col-md-6">
         <div class="footer-widget">
           <h4>Support</h4>
           <ul>
@@ -398,7 +398,7 @@
           </ul>
         </div>
       </div>
-      
+       -->
       <div class="col-lg-4">
         <div class="footer-widget">
           <h4>Get in Touch</h4>

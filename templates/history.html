@@ -536,6 +536,102 @@
             font-size: 14px;
         }
         
+        /* Footer Styles - Matching about.html */
+        .modern-footer {
+            background: #0F172A;
+            color: #94a3b8;
+            padding: 60px 0 20px;
+            margin-top: 60px;
+        }
+        
+        .modern-footer .footer-brand {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: white;
+        }
+        
+        .modern-footer .footer-brand .text-accent {
+            color: #13c5dd;
+        }
+        
+        .modern-footer .footer-widget h4 {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        
+        .modern-footer .footer-widget ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .modern-footer .footer-widget ul li {
+            margin-bottom: 10px;
+        }
+        
+        .modern-footer .footer-widget ul li a {
+            color: #94a3b8;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        
+        .modern-footer .footer-widget ul li a:hover {
+            color: #13c5dd;
+            padding-left: 5px;
+        }
+        
+        .modern-footer .social-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .modern-footer .social-links a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            color: #94a3b8;
+            transition: all 0.3s ease;
+        }
+        
+        .modern-footer .social-links a:hover {
+            background: #13c5dd;
+            color: white;
+            transform: translateY(-3px);
+        }
+        
+        .modern-footer .contact-info li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            color: #94a3b8;
+        }
+        
+        .modern-footer .contact-info li i {
+            color: #13c5dd;
+            font-size: 18px;
+        }
+        
+        .modern-footer .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 40px;
+            padding-top: 20px;
+            text-align: center;
+        }
+        
+        .modern-footer .copyright {
+            color: #64748b;
+            font-size: 14px;
+        }
+        
         @media (max-width: 768px) {
             .stats-grid { grid-template-columns: repeat(2, 1fr); }
             .metric-grid { grid-template-columns: 1fr; }
@@ -568,7 +664,6 @@
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
                     <li class="nav-item"><a class="nav-link active" href="{{ url_for('history') }}">History</a></li>
-                    <!-- <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li> -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><i class="icofont-user"></i> {{ session.user_name or 'User' }}</a>
                         <ul class="dropdown-menu dropdown-menu-end"><li><a class="dropdown-item" href="{{ url_for('dashboard') }}">Dashboard</a></li><li><a class="dropdown-item" href="{{ url_for('profile') }}">My Profile</a></li><li><a class="dropdown-item" href="{{ url_for('history') }}">History</a></li><li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li></ul>
@@ -649,12 +744,53 @@
     </div>
 </div>
 
+<!-- Modern Footer - Same as about.html -->
 <footer class="modern-footer">
-    <div class="container"><div class="row"><div class="col-lg-4"><div class="footer-widget"><h3 class="footer-brand">CURE<span class="text-accent">WISE</span></h3><p>AI-powered disease prediction system for early detection and better health outcomes.</p></div></div>
-    <div class="col-lg-2 col-md-6"><div class="footer-widget"><h4>Predict</h4><ul><li><a href="{{ url_for('lung_analysis') }}">Lung X-Ray</a></li><li><a href="{{ url_for('health_report') }}">Health Report</a></li><li><a href="{{ url_for('history') }}">My History</a></li></ul></div></div>
-    <div class="col-lg-2 col-md-6"><div class="footer-widget"><h4>Support</h4><ul><li><a href="#">Privacy Policy</a></li><li><a href="#">Terms</a></li><li><a href="{{ url_for('contact') }}">Contact</a></li></ul></div></div>
-    <div class="col-lg-4"><div class="footer-widget"><h4>Get in Touch</h4><ul class="contact-info"><li><i class="icofont-envelope"></i> support@curewise.com</li><li><i class="icofont-phone"></i> +1-800-CUREWISE</li></ul></div></div></div>
-    <div class="footer-bottom"><div class="row"><div class="col-lg-12 text-center"><p class="copyright">&copy; 2025 CureWise. All rights reserved.</p></div></div></div>
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="footer-widget">
+                    <h3 class="footer-brand">CURE<span class="text-accent">WISE</span></h3>
+                    <p>AI-powered disease prediction system for early detection and better health outcomes.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="icofont-facebook"></i></a>
+                        <a href="#"><i class="icofont-twitter"></i></a>
+                        <a href="#"><i class="icofont-linkedin"></i></a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-2 col-md-6">
+                <div class="footer-widget">
+                    <h4>Predict</h4>
+                    <ul>
+                        <li><a href="{{ url_for('lung_analysis') }}">Lung X-Ray</a></li>
+                        <li><a href="{{ url_for('health_report') }}">Health Report</a></li>
+                        <li><a href="{{ url_for('history') }}">My History</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="footer-widget">
+                    <h4>Get in Touch</h4>
+                    <ul class="contact-info">
+                        <li><i class="icofont-envelope"></i> support@curewise.com</li>
+                        <li><i class="icofont-phone"></i> +1-800-CUREWISE</li>
+                        <li><i class="icofont-ui-clock"></i> 24/7 Support Available</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer-bottom">
+            <div class="row">
+                <div class="col-lg-12 text-center">
+                    <p class="copyright">&copy; 2025 CureWise. All rights reserved.</p>
+                </div>
+            </div>
+        </div>
+    </div>
 </footer>
 
 <script src="{{ url_for('static', filename='plugins/jquery/jquery.js') }}"></script>
@@ -857,140 +993,131 @@
     }
     
     function downloadPDF() {
-    // Create a new div with all content we want in PDF
-    const pdfContent = document.createElement('div');
-    pdfContent.style.padding = '30px';
-    pdfContent.style.backgroundColor = 'white';
-    pdfContent.style.fontFamily = 'sans-serif';
-    
-    // Get current prediction data
-    if (!currentPrediction) return;
-    
-    // Build PDF content manually
-    let html = `
-        <div style="text-align: center; margin-bottom: 20px;">
-            <h1 style="color: #13c5dd;">CureWise Health Report</h1>
-            <p style="color: #64748b;">${formatDateTime(currentPrediction.date_formatted)}</p>
-        </div>
-    `;
-    
-    if (currentPrediction.type === 'lung_xray') {
-        // Add image if exists
-        if (currentPrediction.image_base64) {
+        const pdfContent = document.createElement('div');
+        pdfContent.style.padding = '30px';
+        pdfContent.style.backgroundColor = 'white';
+        pdfContent.style.fontFamily = 'sans-serif';
+        
+        if (!currentPrediction) return;
+        
+        let html = `
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="color: #13c5dd;">CureWise Health Report</h1>
+                <p style="color: #64748b;">${formatDateTime(currentPrediction.date_formatted)}</p>
+            </div>
+        `;
+        
+        if (currentPrediction.type === 'lung_xray') {
+            if (currentPrediction.image_base64) {
+                html += `
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <img src="data:image/png;base64,${currentPrediction.image_base64}" style="max-width: 100%; max-height: 200px; border-radius: 12px; border: 1px solid #ddd;">
+                    </div>
+                `;
+            }
+            
             html += `
-                <div style="text-align: center; margin-bottom: 20px;">
-                    <img src="data:image/png;base64,${currentPrediction.image_base64}" style="max-width: 100%; max-height: 200px; border-radius: 12px; border: 1px solid #ddd;">
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px;">
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 12px; color: #64748b;">PREDICTION</div>
+                        <div style="font-size: 24px; font-weight: bold; color: #0F172A;">${currentPrediction.result.prediction}</div>
+                    </div>
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 12px; color: #64748b;">CONFIDENCE</div>
+                        <div style="font-size: 24px; font-weight: bold; color: #0F172A;">${currentPrediction.result.confidence}%</div>
+                    </div>
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 12px; color: #64748b;">RISK LEVEL</div>
+                        <div style="font-size: 24px; font-weight: bold; color: #0F172A;">${currentPrediction.result.risk_level}</div>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 10px;">Probability Distribution</h3>
+                    <div style="margin-bottom: 10px;">
+                        <div>Normal: ${currentPrediction.result.probabilities.Normal.toFixed(1)}%</div>
+                        <div style="background: #e2e8f0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #16a34a; width: ${currentPrediction.result.probabilities.Normal}%; height: 8px; border-radius: 4px;"></div></div>
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <div>Pneumonia: ${currentPrediction.result.probabilities.Pneumonia.toFixed(1)}%</div>
+                        <div style="background: #e2e8f0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #d97706; width: ${currentPrediction.result.probabilities.Pneumonia}%; height: 8px; border-radius: 4px;"></div></div>
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <div>COVID-19: ${currentPrediction.result.probabilities.COVID.toFixed(1)}%</div>
+                        <div style="background: #e2e8f0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #dc2626; width: ${currentPrediction.result.probabilities.COVID}%; height: 8px; border-radius: 4px;"></div></div>
+                    </div>
+                </div>
+            `;
+        } else {
+            html += `
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 20px;">
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 12px; color: #64748b;">DIABETES RISK</div>
+                        <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.diabetes.risk_level}</div>
+                    </div>
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 12px; color: #64748b;">CONFIDENCE</div>
+                        <div style="font-size: 24px; font-weight: bold;">${(currentPrediction.result.diabetes.confidence * 100).toFixed(1)}%</div>
+                    </div>
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 12px; color: #64748b;">BP RISK</div>
+                        <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.hypertension.risk_level}</div>
+                    </div>
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 12px; color: #64748b;">HEART RISK</div>
+                        <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.heart_disease.risk_level}</div>
+                    </div>
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 12px; color: #64748b;">OVERALL SCORE</div>
+                        <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.overall_score}/100</div>
+                    </div>
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 12px; color: #64748b;">STATUS</div>
+                        <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.overall_status}</div>
+                    </div>
                 </div>
             `;
         }
         
-        // Add prediction results
-        html += `
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px;">
-                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
-                    <div style="font-size: 12px; color: #64748b;">PREDICTION</div>
-                    <div style="font-size: 24px; font-weight: bold; color: #0F172A;">${currentPrediction.result.prediction}</div>
-                </div>
-                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
-                    <div style="font-size: 12px; color: #64748b;">CONFIDENCE</div>
-                    <div style="font-size: 24px; font-weight: bold; color: #0F172A;">${currentPrediction.result.confidence}%</div>
-                </div>
-                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
-                    <div style="font-size: 12px; color: #64748b;">RISK LEVEL</div>
-                    <div style="font-size: 24px; font-weight: bold; color: #0F172A;">${currentPrediction.result.risk_level}</div>
-                </div>
-            </div>
-            
-            <div style="margin-bottom: 20px;">
-                <h3 style="margin-bottom: 10px;">Probability Distribution</h3>
-                <div style="margin-bottom: 10px;">
-                    <div>Normal: ${currentPrediction.result.probabilities.Normal.toFixed(1)}%</div>
-                    <div style="background: #e2e8f0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #16a34a; width: ${currentPrediction.result.probabilities.Normal}%; height: 8px; border-radius: 4px;"></div></div>
-                </div>
-                <div style="margin-bottom: 10px;">
-                    <div>Pneumonia: ${currentPrediction.result.probabilities.Pneumonia.toFixed(1)}%</div>
-                    <div style="background: #e2e8f0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #d97706; width: ${currentPrediction.result.probabilities.Pneumonia}%; height: 8px; border-radius: 4px;"></div></div>
-                </div>
-                <div style="margin-bottom: 10px;">
-                    <div>COVID-19: ${currentPrediction.result.probabilities.COVID.toFixed(1)}%</div>
-                    <div style="background: #e2e8f0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="background: #dc2626; width: ${currentPrediction.result.probabilities.COVID}%; height: 8px; border-radius: 4px;"></div></div>
-                </div>
-            </div>
-        `;
-    } else {
-        // Health Report
-        html += `
-            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 20px;">
-                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
-                    <div style="font-size: 12px; color: #64748b;">DIABETES RISK</div>
-                    <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.diabetes.risk_level}</div>
-                </div>
-                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
-                    <div style="font-size: 12px; color: #64748b;">CONFIDENCE</div>
-                    <div style="font-size: 24px; font-weight: bold;">${(currentPrediction.result.diabetes.confidence * 100).toFixed(1)}%</div>
-                </div>
-                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
-                    <div style="font-size: 12px; color: #64748b;">BP RISK</div>
-                    <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.hypertension.risk_level}</div>
-                </div>
-                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
-                    <div style="font-size: 12px; color: #64748b;">HEART RISK</div>
-                    <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.heart_disease.risk_level}</div>
-                </div>
-                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
-                    <div style="font-size: 12px; color: #64748b;">OVERALL SCORE</div>
-                    <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.overall_score}/100</div>
-                </div>
-                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center;">
-                    <div style="font-size: 12px; color: #64748b;">STATUS</div>
-                    <div style="font-size: 24px; font-weight: bold;">${currentPrediction.result.overall_status}</div>
-                </div>
-            </div>
-        `;
+        html += `<div style="margin-top: 20px;"><h3>Recommendations</h3><div style="background: #f8fafc; padding: 15px; border-radius: 12px;">`;
+        
+        if (currentPrediction.type === 'lung_xray') {
+            html += `<p>${currentPrediction.result.message || 'Consult a healthcare professional for medical advice.'}</p>`;
+        } else {
+            currentPrediction.result.recommendations.slice(0, 4).forEach(rec => {
+                html += `<p style="margin-bottom: 8px;">✓ ${rec}</p>`;
+            });
+        }
+        
+        html += `</div></div><div style="margin-top: 20px; text-align: center; font-size: 12px; color: #94a3b8;">Generated by CureWise AI Health Platform</div>`;
+        
+        pdfContent.innerHTML = html;
+        
+        let tempContainer = document.createElement('div');
+        tempContainer.style.position = 'fixed';
+        tempContainer.style.left = '-9999px';
+        tempContainer.style.top = '0';
+        tempContainer.appendChild(pdfContent);
+        document.body.appendChild(tempContainer);
+        
+        let opt = {
+            margin: [0.5, 0.5, 0.5, 0.5],
+            filename: `curewise_report_${currentPrediction.date_formatted.replace(/[\s:]/g, '_')}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, backgroundColor: '#ffffff' },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+        };
+        
+        html2pdf().set(opt).from(pdfContent).save()
+            .then(() => {
+                document.body.removeChild(tempContainer);
+            })
+            .catch(err => {
+                console.error('PDF error:', err);
+                document.body.removeChild(tempContainer);
+                alert('Error generating PDF');
+            });
     }
-    
-    // Add recommendations
-    html += `<div style="margin-top: 20px;"><h3>Recommendations</h3><div style="background: #f8fafc; padding: 15px; border-radius: 12px;">`;
-    
-    if (currentPrediction.type === 'lung_xray') {
-        html += `<p>${currentPrediction.result.message || 'Consult a healthcare professional for medical advice.'}</p>`;
-    } else {
-        currentPrediction.result.recommendations.slice(0, 4).forEach(rec => {
-            html += `<p style="margin-bottom: 8px;">✓ ${rec}</p>`;
-        });
-    }
-    
-    html += `</div></div><div style="margin-top: 20px; text-align: center; font-size: 12px; color: #94a3b8;">Generated by CureWise AI Health Platform</div>`;
-    
-    pdfContent.innerHTML = html;
-    
-    // Create temporary container
-    let tempContainer = document.createElement('div');
-    tempContainer.style.position = 'fixed';
-    tempContainer.style.left = '-9999px';
-    tempContainer.style.top = '0';
-    tempContainer.appendChild(pdfContent);
-    document.body.appendChild(tempContainer);
-    
-    // Generate PDF
-    let opt = {
-        margin: [0.5, 0.5, 0.5, 0.5],
-        filename: `curewise_report_${currentPrediction.date_formatted.replace(/[\s:]/g, '_')}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, backgroundColor: '#ffffff' },
-        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
-    };
-    
-    html2pdf().set(opt).from(pdfContent).save()
-        .then(() => {
-            document.body.removeChild(tempContainer);
-        })
-        .catch(err => {
-            console.error('PDF error:', err);
-            document.body.removeChild(tempContainer);
-            alert('Error generating PDF');
-        });
-}
     
     function showToast(msg) {
         let toast = document.createElement('div');
