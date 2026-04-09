@@ -675,6 +675,22 @@ def lung_analysis():
             
             result = model_service.predict(filepath)
             
+            # --- NEW CODE: Convert heatmap to base64 if it exists ---
+            heatmap_base64 = None
+            if result.get('success') and result.get('heatmap'):
+                heatmap_url = result.get('heatmap')
+                # Extract filename from URL: "/static/heatmaps/heatmap_xxx.jpg" -> "heatmap_xxx.jpg"
+                heatmap_filename = heatmap_url.split('/')[-1]
+                heatmap_path = os.path.join('static', 'heatmaps', heatmap_filename)
+                
+                if os.path.exists(heatmap_path):
+                    with open(heatmap_path, "rb") as heatmap_file:
+                        heatmap_base64 = base64.b64encode(heatmap_file.read()).decode('utf-8')
+                    print(f"✅ Heatmap converted to base64: {heatmap_filename}")
+                else:
+                    print(f"⚠️ Heatmap file not found: {heatmap_path}")
+            # --- END NEW CODE ---
+            
             try:
                 os.remove(filepath)
             except Exception as e:
@@ -683,31 +699,34 @@ def lung_analysis():
             if not result.get('success'):
                 return jsonify({'success': False, 'error': result.get('error', 'Prediction failed')}), 500
             
-            try:
-                prediction_ref = db.collection('predictions').document()
-                prediction_data = {
-                    'user_id': session['user_id'],
-                    'type': 'lung_xray',
-                    'date': firestore.SERVER_TIMESTAMP,
-                    'image_filename': filename,
-                    'image_base64': image_base64,
-                    'result': {
-                        'prediction': result['prediction'],
-                        'confidence': result['confidence'],
-                        'risk_level': result['risk_level'],
-                        'probabilities': result.get('probabilities', {}),
-                        'message': result['message'],
-                        'is_certain': result.get('is_certain', False),
-                        'recommendations': result.get('recommendations', []),
-                        'heatmap': result.get('heatmap', None),
-                        'explanation': result.get('explanation', '')
-                    }
+            # --- UPDATED: Save heatmap_base64 to Firebase ---
+            prediction_ref = db.collection('predictions').document()
+            prediction_data = {
+                'user_id': session['user_id'],
+                'type': 'lung_xray',
+                'date': firestore.SERVER_TIMESTAMP,
+                'image_filename': filename,
+                'image_base64': image_base64,
+                'heatmap_base64': heatmap_base64,  # ← NEW: Save base64 instead of URL
+                'result': {
+                    'prediction': result['prediction'],
+                    'confidence': result['confidence'],
+                    'risk_level': result['risk_level'],
+                    'probabilities': result.get('probabilities', {}),
+                    'message': result['message'],
+                    'is_certain': result.get('is_certain', False),
+                    'recommendations': result.get('recommendations', []),
+                    'explanation': result.get('explanation', '')
                 }
-                prediction_ref.set(prediction_data)
-            except Exception as e:
-                print(f"Firestore save failed: {str(e)}")
+            }
+            prediction_ref.set(prediction_data)
+            # --- END UPDATE ---
             
-            return jsonify({'success': True, 'result': result})
+            # Also return heatmap_base64 in the response for immediate display
+            response_result = result.copy()
+            response_result['heatmap_base64'] = heatmap_base64
+            
+            return jsonify({'success': True, 'result': response_result})
             
         except Exception as e:
             print(f"Lung analysis error: {str(e)}")
