@@ -1192,7 +1192,10 @@
         
         if (currentPrediction.type === 'lung_xray') {
             let probs = currentPrediction.result.probabilities;
-            let heatmapUrl = currentPrediction.result?.heatmap || '';
+            let heatmapUrl = currentPrediction.heatmap_base64 || '';
+if (heatmapUrl && !heatmapUrl.startsWith('data:image')) {
+    heatmapUrl = 'data:image/png;base64,' + heatmapUrl;
+}
             let xrayUrl = currentPrediction.image_base64 ? `data:image/png;base64,${currentPrediction.image_base64}` : '';
             
             modalBody.innerHTML = `
@@ -1339,11 +1342,19 @@
         if (compareBar2) { compareBar2.destroy(); compareBar2 = null; }
         
         // For X-Ray reports - show images + heatmaps side by side
-        if (current.type === 'lung_xray' && compare.type === 'lung_xray') {
-            let currXray = current.image_base64 ? `data:image/png;base64,${current.image_base64}` : '';
-            let currHeat = (current.result && current.result.heatmap) ? current.result.heatmap : '';
-            let compXray = compare.image_base64 ? `data:image/png;base64,${compare.image_base64}` : '';
-            let compHeat = (compare.result && compare.result.heatmap) ? compare.result.heatmap : '';
+if (current.type === 'lung_xray' && compare.type === 'lung_xray') {
+    let currXray = current.image_base64 ? `data:image/png;base64,${current.image_base64}` : '';
+    let currHeat = current.heatmap_base64 || '';
+    let compXray = compare.image_base64 ? `data:image/png;base64,${compare.image_base64}` : '';
+    let compHeat = compare.heatmap_base64 || '';
+    
+    // Add data:image prefix if needed
+    if (currHeat && !currHeat.startsWith('data:image')) {
+        currHeat = 'data:image/png;base64,' + currHeat;
+    }
+    if (compHeat && !compHeat.startsWith('data:image')) {
+        compHeat = 'data:image/png;base64,' + compHeat;
+    }
             
             document.getElementById('compareResult').innerHTML = `
                 <div class="compare-grid">

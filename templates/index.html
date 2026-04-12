@@ -182,7 +182,7 @@
           <h3>PDF Reports</h3>
           <p>Download detailed reports with confidence scores and doctor recommendations.</p>
           {% if session.user_id %}
-            <a href="#" class="feature-link">Generate Report <i class="icofont-simple-right"></i></a>
+            <a href="{{ url_for('health_report') }}" class="feature-link">Generate Report <i class="icofont-simple-right"></i></a>
           {% else %}
             <a href="{{ url_for('login') }}" class="feature-link">Login to Access <i class="icofont-simple-right"></i></a>
           {% endif %}
