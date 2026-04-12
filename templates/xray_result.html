@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X-Ray Analysis Result | CureWise</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+        }
+
+        /* Print styles - ensures PDF captures everything */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+                margin: 0;
+            }
+            .no-print, .action-buttons, .btn-action, .print-hide {
+                display: none !important;
+            }
+            .result-card {
+                box-shadow: none;
+                border: 1px solid #ddd;
+                margin: 0;
+                page-break-inside: avoid;
+            }
+            .risk-badge, .heatmap-container, .prob-bar-container, .recommendation-item {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            .container {
+                padding: 0;
+                margin: 0;
+                max-width: 100%;
+            }
+        }
+
+        .result-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 30px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #2c7da0, #61a5c2);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .card-header h2 {
+            margin: 0;
+            font-size: 28px;
+        }
+
+        .result-body {
+            padding: 30px;
+        }
+
+        .risk-high {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+        }
+
+        .risk-medium {
+            background: linear-gradient(135deg, #fa709a, #fee140);
+            color: #333;
+        }
+
+        .risk-low {
+            background: linear-gradient(135deg, #a8edea, #fed6e3);
+            color: #333;
+        }
+
+        .risk-normal {
+            background: linear-gradient(135deg, #84fab0, #8fd3f4);
+            color: #333;
+        }
+
+        .risk-badge {
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .risk-badge h3 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .risk-badge .confidence {
+            font-size: 36px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .prob-bar-container {
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 30px;
+            margin: 10px 0;
+        }
+
+        .prob-bar {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .prob-bar.normal { background: linear-gradient(90deg, #2a9d8f, #264653); }
+        .prob-bar.pneumonia { background: linear-gradient(90deg, #e76f51, #f4a261); }
+        .prob-bar.covid { background: linear-gradient(90deg, #e63946, #d62828); }
+
+        .info-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2c7da0;
+        }
+
+        .recommendation-item {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 3px solid #2a9d8f;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn-action {
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary { background: #2c7da0; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-success { background: #2a9d8f; color: white; }
+
+        .heatmap-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .heatmap-img {
+            max-width: 100%;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin: 25px 0 15px;
+            color: #2d3e50;
+            border-bottom: 2px solid #2c7da0;
+            padding-bottom: 8px;
+        }
+
+        .toast-notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #10b981;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="toast-notification" id="toast">
+    <i class="fas fa-check-circle"></i>
+    <span id="toastMessage"></span>
+</div>
+
+<div class="result-container">
+    <div class="result-card" id="reportContent">
+        <div class="card-header">
+            <h2><i class="fas fa-x-ray"></i> X-Ray Analysis Report</h2>
+            <p>AI-Powered Lung Health Assessment | CureWise Platform</p>
+            <p><small id="reportDate"></small></p>
+        </div>
+        
+        <div class="result-body">
+            {% set risk_level = result.get('risk_level', 'Low') %}
+            {% set confidence = result.get('confidence', 0) %}
+            {% set prediction = result.get('prediction', 'Normal') %}
+            {% set is_certain = result.get('is_certain', True) %}
+            
+            <div class="risk-badge 
+                {% if risk_level == 'High' %}risk-high
+                {% elif risk_level == 'Medium' %}risk-medium
+                {% elif risk_level == 'Low' %}risk-low
+                {% elif 'Normal' in prediction %}risk-normal
+                {% endif %}">
+                <h3>
+                    <i class="fas 
+                        {% if risk_level == 'High' %}fa-exclamation-triangle
+                        {% elif risk_level == 'Medium' %}fa-chart-line
+                        {% elif risk_level == 'Low' %}fa-check-circle
+                        {% else %}fa-question-circle{% endif %}"></i>
+                    Risk Level: {{ risk_level }}
+                </h3>
+                <div class="confidence">
+                    {{ "%.1f"|format(confidence) }}%
+                </div>
+                <p class="mb-0">
+                    <strong>Prediction:</strong> {{ prediction }}
+                    {% if not is_certain %}
+                        <span style="background: #ffc107; color: #333; padding: 3px 8px; border-radius: 20px; font-size: 12px;">⚠️ Needs Review</span>
+                    {% endif %}
+                </p>
+            </div>
+
+            {% if result.get('message') %}
+            <div style="background: #e3f2fd; padding: 15px; border-radius: 10px; margin-bottom: 20px; border-left: 4px solid #2196f3;">
+                <i class="fas fa-robot"></i> {{ result.get('message') }}
+            </div>
+            {% endif %}
+
+            {% set heatmap_base64 = result.get('heatmap_base64', '') %}
+            {% if heatmap_base64 %}
+            <div class="heatmap-container">
+                <h5 class="section-title"><i class="fas fa-fire"></i> AI Explainability (Grad-CAM Heatmap)</h5>
+                {% if heatmap_base64.startswith('data:image') %}
+                    <img src="{{ heatmap_base64 }}" alt="Grad-CAM Heatmap" class="heatmap-img">
+                {% else %}
+                    <img src="data:image/jpeg;base64,{{ heatmap_base64 }}" alt="Grad-CAM Heatmap" class="heatmap-img">
+                {% endif %}
+                <p style="color: #6c757d; margin-top: 10px;">
+                    <small><i class="fas fa-info-circle"></i> The red/yellow regions indicate areas the AI focused on for diagnosis</small>
+                </p>
+            </div>
+            {% endif %}
+
+            {% if result.get('probabilities') %}
+            <h5 class="section-title"><i class="fas fa-chart-pie"></i> Probability Distribution</h5>
+            {% for condition, prob in result.get('probabilities', {}).items() %}
+            <div style="margin-bottom: 15px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>
+                        <i class="fas 
+                            {% if condition == 'Normal' %}fa-smile{% elif condition == 'Pneumonia' %}fa-lungs{% else %}fa-virus{% endif %}"></i>
+                        {{ condition }}
+                    </span>
+                    <span style="font-weight: bold;">{{ "%.1f"|format(prob) }}%</span>
+                </div>
+                <div class="prob-bar-container">
+                    <div class="prob-bar 
+                        {% if condition == 'Normal' %}normal
+                        {% elif condition == 'Pneumonia' %}pneumonia
+                        {% else %}covid{% endif %}" 
+                        style="width: {{ prob }}%">
+                        {% if prob > 15 %}{{ "%.1f"|format(prob) }}%{% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            <h5 class="section-title"><i class="fas fa-list-check"></i> AI Recommendations</h5>
+            {% for rec in result.get('recommendations', []) %}
+            <div class="recommendation-item">
+                <i class="fas fa-check-circle"></i> {{ rec }}
+            </div>
+            {% else %}
+            <div class="recommendation-item">
+                <i class="fas fa-stethoscope"></i> Consult with a healthcare provider for personalized advice
+            </div>
+            <div class="recommendation-item">
+                <i class="fas fa-heartbeat"></i> Maintain a healthy lifestyle with regular exercise
+            </div>
+            <div class="recommendation-item">
+                <i class="fas fa-calendar-check"></i> Schedule regular health check-ups
+            </div>
+            {% endfor %}
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                <div class="info-card">
+                    <div style="display: flex; align-items: center;">
+                        <i class="fas fa-microscope" style="font-size: 30px; color: #2c7da0; margin-right: 15px;"></i>
+                        <div>
+                            <strong>AI Model Information</strong><br>
+                            <small>MobileNetV2 Architecture | Grad-CAM Explainability<br>
+                            Overall Accuracy: 91.0%</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="info-card">
+                    <div style="display: flex; align-items: center;">
+                        <i class="fas fa-chart-line" style="font-size: 30px; color: #2c7da0; margin-right: 15px;"></i>
+                        <div>
+                            <strong>Confidence Thresholds</strong><br>
+                            <small>High: >85% | Medium: 60-85% | Low: <60%<br>
+                            Minimum confidence required: 60%</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 12px; margin-top: 20px;">
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>Disclaimer:</strong> This is an AI-assisted analysis and should not replace professional medical advice. 
+                Please consult with a qualified healthcare provider for proper diagnosis and treatment.
+            </div>
+
+            <div style="text-align: center; color: #6c757d; margin-top: 30px; padding-top: 15px; border-top: 1px solid #dee2e6;">
+                <small>
+                    <i class="far fa-calendar-alt"></i> Report Generated: <span id="footerDate"></span><br>
+                    <i class="fas fa-shield-alt"></i> CureWise AI Health Platform | Secure & Confidential
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <div class="action-buttons no-print">
+        <button class="btn-action btn-primary" onclick="downloadPDF()">
+            <i class="fas fa-download"></i> Download PDF Report
+        </button>
+        <button class="btn-action btn-secondary" onclick="window.print()">
+            <i class="fas fa-print"></i> Print Report
+        </button>
+        <a href="{{ url_for('dashboard') }}" class="btn-action btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+        <a href="{{ url_for('lung_analysis') }}" class="btn-action btn-success">
+            <i class="fas fa-microscope"></i> New Analysis
+        </a>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const now = new Date();
+        const dateString = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) + ' at ' + now.toLocaleTimeString();
+        const dateEl = document.getElementById('reportDate');
+        const footerDateEl = document.getElementById('footerDate');
+        if (dateEl) dateEl.innerHTML = dateString;
+        if (footerDateEl) footerDateEl.innerHTML = dateString;
+        
+        // Animate probability bars
+        document.querySelectorAll('.prob-bar').forEach(bar => {
+            const width = bar.style.width;
+            bar.style.width = '0%';
+            setTimeout(() => {
+                bar.style.width = width;
+            }, 100);
+        });
+    });
+
+    function showToast(message, isError = false) {
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        toastMessage.innerText = message;
+        toast.style.backgroundColor = isError ? '#dc2626' : '#10b981';
+        toast.style.display = 'flex';
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 3000);
+    }
+
+    function downloadPDF() {
+        // This uses the browser's print functionality which has "Save as PDF" option
+        // It's more reliable than html2pdf
+        showToast('Opening print dialog. Select "Save as PDF" to download.');
+        
+        // Trigger print after a short delay to ensure everything is rendered
+        setTimeout(() => {
+            window.print();
+        }, 500);
+    }
+</script>
+
+</body>
+</html>

@@ -7,7 +7,6 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='plugins/bootstrap/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='plugins/icofont/icofont.min.css') }}">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
         /* ========== YOUR ORIGINAL CSS (COMPLETELY PRESERVED) ========== */
@@ -378,6 +377,38 @@
             background: #fafcff;
             border-radius: 0 0 28px 28px;
             flex-wrap: wrap;
+        }
+        
+        /* Print styles for PDF */
+        @media print {
+            .modal-overlay {
+                position: relative !important;
+                display: block !important;
+                background: white !important;
+                backdrop-filter: none !important;
+            }
+            .modal-content {
+                max-width: 100% !important;
+                width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+            .modal-header, .modal-footer {
+                display: none !important;
+            }
+            .modal-body {
+                padding: 20px !important;
+            }
+            .action-buttons, .no-print, .modal-footer, .action-icons, .view-btn {
+                display: none !important;
+            }
+            body {
+                background: white;
+                padding: 0;
+                margin: 0;
+            }
         }
         
         /* Images Grid */
@@ -901,6 +932,17 @@
             font-size: 12px;
         }
         
+        /* Print PDF Button */
+        .print-pdf-btn {
+            background: #dc2626;
+            color: white;
+            border: none;
+        }
+        .print-pdf-btn:hover {
+            background: #b91c1c;
+            color: white;
+        }
+        
         @media (max-width: 768px) {
             .stats-grid { grid-template-columns: repeat(2, 1fr); }
             .metric-grid { grid-template-columns: 1fr; }
@@ -1010,7 +1052,7 @@
     <div class="modal-content" id="modalContent">
         <div class="modal-header"><h3><i class="icofont-chart-line"></i> AI Diagnostic Report</h3><p id="modalDate"></p></div>
         <div class="modal-body" id="modalBody"></div>
-        <div class="modal-footer"><button class="action-btn" id="compareBtn" style="background:#13c5dd; color:white;"><i class="icofont-chart-line"></i> Compare with Another</button><button class="action-btn" id="pdfBtn" style="background:#dc2626; color:white;"><i class="icofont-file-pdf"></i> Download PDF</button><button class="action-btn" onclick="closeModal()">Close</button></div>
+        <div class="modal-footer"><button class="action-btn" id="compareBtn" style="background:#13c5dd; color:white;"><i class="icofont-chart-line"></i> Compare with Another</button><button class="action-btn print-pdf-btn" id="pdfBtn" style="background:#dc2626; color:white;"><i class="icofont-file-pdf"></i> Download PDF</button><button class="action-btn" onclick="closeModal()">Close</button></div>
     </div>
 </div>
 
@@ -1193,9 +1235,9 @@
         if (currentPrediction.type === 'lung_xray') {
             let probs = currentPrediction.result.probabilities;
             let heatmapUrl = currentPrediction.heatmap_base64 || '';
-if (heatmapUrl && !heatmapUrl.startsWith('data:image')) {
-    heatmapUrl = 'data:image/png;base64,' + heatmapUrl;
-}
+            if (heatmapUrl && !heatmapUrl.startsWith('data:image')) {
+                heatmapUrl = 'data:image/png;base64,' + heatmapUrl;
+            }
             let xrayUrl = currentPrediction.image_base64 ? `data:image/png;base64,${currentPrediction.image_base64}` : '';
             
             modalBody.innerHTML = `
@@ -1308,227 +1350,193 @@ if (heatmapUrl && !heatmapUrl.startsWith('data:image')) {
         
         document.getElementById('detailModal').style.display = 'flex';
         document.getElementById('compareBtn').onclick = () => openCompareModal(currentPrediction.id);
-        document.getElementById('pdfBtn').onclick = () => downloadPDF();
+        document.getElementById('pdfBtn').onclick = () => downloadPDFUsingPrint();
     }
     
-    // ========== ENHANCED openCompareModal ==========
-    function openCompareModal(currentId) {
-        let otherPredictions = predictionsData.filter(p => p.id !== currentId);
-        if (otherPredictions.length === 0) { alert('No other predictions to compare with'); return; }
-        let compareBody = document.getElementById('compareBody');
-        compareBody.innerHTML = `
-            <div class="select-compare">
-                <label style="font-weight: 600; margin-bottom: 10px; display: block;">Select second report to compare:</label>
-                <select id="compareSelect">${otherPredictions.map(p => `<option value="${p.id}">${formatDateTime(p.date_formatted)} - ${p.type === 'lung_xray' ? p.result.prediction : 'Health Report'}</option>`).join('')}</select>
-            </div>
-            <div id="compareResult"></div>
-        `;
-        document.getElementById('compareSelect').onchange = () => updateCompare(currentId, document.getElementById('compareSelect').value);
-        updateCompare(currentId, otherPredictions[0].id);
-        document.getElementById('compareModal').style.display = 'flex';
-        closeModal();
-    }
-    
-    // ========== ENHANCED updateCompare - FIXED: Shows Triangle + Bar Charts for Health Reports ==========
-    function updateCompare(currentId, compareId) {
-        let current = predictionsData.find(p => p.id === currentId);
-        let compare = predictionsData.find(p => p.id === compareId);
-        if (!current || !compare) return;
-        
-        // Destroy previous comparison charts
-        if (compareTriangle1) { compareTriangle1.destroy(); compareTriangle1 = null; }
-        if (compareBar1) { compareBar1.destroy(); compareBar1 = null; }
-        if (compareTriangle2) { compareTriangle2.destroy(); compareTriangle2 = null; }
-        if (compareBar2) { compareBar2.destroy(); compareBar2 = null; }
-        
-        // For X-Ray reports - show images + heatmaps side by side
-if (current.type === 'lung_xray' && compare.type === 'lung_xray') {
-    let currXray = current.image_base64 ? `data:image/png;base64,${current.image_base64}` : '';
-    let currHeat = current.heatmap_base64 || '';
-    let compXray = compare.image_base64 ? `data:image/png;base64,${compare.image_base64}` : '';
-    let compHeat = compare.heatmap_base64 || '';
-    
-    // Add data:image prefix if needed
-    if (currHeat && !currHeat.startsWith('data:image')) {
-        currHeat = 'data:image/png;base64,' + currHeat;
-    }
-    if (compHeat && !compHeat.startsWith('data:image')) {
-        compHeat = 'data:image/png;base64,' + compHeat;
-    }
-            
-            document.getElementById('compareResult').innerHTML = `
-                <div class="compare-grid">
-                    <div class="compare-card">
-                        <h4>📌 Current: ${formatDateTime(current.date_formatted)}</h4>
-                        <div class="compare-images-row">
-                            <div class="compare-img-card"><img src="${currXray}" onerror="this.src='https://placehold.co/300x200?text=No+X-Ray'"><div class="compare-img-label">Original X-Ray 🩻</div></div>
-                            <div class="compare-img-card"><img src="${currHeat}" onerror="this.src='https://placehold.co/300x200?text=Heatmap+NA'"><div class="compare-img-label">🔥 AI Heatmap</div></div>
-                        </div>
-                        <div class="compare-metric"><strong>Prediction:</strong> ${current.result.prediction}</div>
-                        <div class="compare-metric"><strong>Confidence:</strong> ${current.result.confidence}%</div>
-                        <div class="compare-metric"><strong>Risk Level:</strong> ${current.result.risk_level}</div>
-                    </div>
-                    <div class="compare-card">
-                        <h4>🔄 Comparing: ${formatDateTime(compare.date_formatted)}</h4>
-                        <div class="compare-images-row">
-                            <div class="compare-img-card"><img src="${compXray}" onerror="this.src='https://placehold.co/300x200?text=No+X-Ray'"><div class="compare-img-label">Original X-Ray 🩻</div></div>
-                            <div class="compare-img-card"><img src="${compHeat}" onerror="this.src='https://placehold.co/300x200?text=Heatmap+NA'"><div class="compare-img-label">🔥 AI Heatmap</div></div>
-                        </div>
-                        <div class="compare-metric"><strong>Prediction:</strong> ${compare.result.prediction}</div>
-                        <div class="compare-metric"><strong>Confidence:</strong> ${compare.result.confidence}%</div>
-                        <div class="compare-metric"><strong>Risk Level:</strong> ${compare.result.risk_level}</div>
-                    </div>
-                </div>
-                <div style="text-align: center; margin-top: 15px; padding: 10px; background: #eef2ff; border-radius: 12px;">
-                    <i class="icofont-info-circle"></i> Side-by-side comparison shows both original X-rays and AI attention heatmaps
-                </div>
-            `;
-        }
-        // For Health Reports - show FULL COMPARISON with Triangle + Bar Charts
-        else if (current.type === 'complete_health_report' && compare.type === 'complete_health_report') {
-            let currInp = current.result.diabetes_input || {};
-            let compInp = compare.result.diabetes_input || {};
-            let currBmi = current.result.bmi;
-            let compBmi = compare.result.bmi;
-            let currBmiCategory = currBmi >= 30 ? 'Obese' : (currBmi >= 25 ? 'Overweight' : (currBmi < 18.5 ? 'Underweight' : 'Normal'));
-            let compBmiCategory = compBmi >= 30 ? 'Obese' : (compBmi >= 25 ? 'Overweight' : (compBmi < 18.5 ? 'Underweight' : 'Normal'));
-            let currBmiPercent = Math.min((currBmi / 40) * 100, 100);
-            let compBmiPercent = Math.min((compBmi / 40) * 100, 100);
-            
-            document.getElementById('compareResult').innerHTML = `
-                <div class="compare-grid">
-                    <div class="compare-card">
-                        <h4>📌 Current: ${formatDateTime(current.date_formatted)}</h4>
-                        <div class="card-modern" style="padding:12px; margin-bottom:12px">
-                            <div class="bmi-value-large" style="font-size:28px">${currBmi.toFixed(1)} - ${currBmiCategory}</div>
-                            <div class="bmi-slider-container" style="padding:8px">
-                                <div class="bmi-track"><div class="bmi-marker" style="left: ${currBmiPercent}%;"></div></div>
-                            </div>
-                        </div>
-                        <div class="score-circle" style="width:80px; height:80px; margin:8px auto"><div class="score-number" style="font-size:28px">${current.result.overall_score}</div></div>
-                        <div class="score-label" style="font-size:12px">${current.result.overall_status}</div>
-                        
-                        <table class="reference-table" style="font-size:11px; margin-top:12px">
-                            <tr><td>🩸 Glucose</td><td><strong>${currInp.glucose || 'N/A'}</strong> mg/dL</td><td>${currInp.glucose > 126 ? '🔴 High' : (currInp.glucose > 100 ? '🟡 Elevated' : '🟢 Normal')}</td></tr>
-                            <tr><td>❤️ BP</td><td><strong>${currInp.blood_pressure || 'N/A'}/${currInp.bp_diastolic || 'N/A'}</strong></td><td>${(currInp.blood_pressure > 140 || currInp.bp_diastolic > 90) ? '🔴 High' : ((currInp.blood_pressure > 130 || currInp.bp_diastolic > 80) ? '🟡 Elevated' : '🟢 Normal')}</td></tr>
-                            <tr><td>⚖️ BMI</td><td><strong>${currBmi.toFixed(1)}</strong></td><td>${currBmiCategory}</td></tr>
-                            <tr><td>📊 Score</td><td><strong>${current.result.overall_score}/100</strong></td><td>${current.result.overall_status}</td></tr>
-                        </table>
-                        
-                        <div class="compare-charts-row">
-                            <div class="compare-chart-box"><canvas id="compareTriangle1" width="180" height="140"></canvas><div class="chart-title" style="font-size:10px; margin-top:5px">Risk Triangle</div></div>
-                            <div class="compare-chart-box"><canvas id="compareBar1" width="180" height="140"></canvas><div class="chart-title" style="font-size:10px; margin-top:5px">Risk Bars</div></div>
-                        </div>
-                    </div>
-                    <div class="compare-card">
-                        <h4>🔄 Comparing: ${formatDateTime(compare.date_formatted)}</h4>
-                        <div class="card-modern" style="padding:12px; margin-bottom:12px">
-                            <div class="bmi-value-large" style="font-size:28px">${compBmi.toFixed(1)} - ${compBmiCategory}</div>
-                            <div class="bmi-slider-container" style="padding:8px">
-                                <div class="bmi-track"><div class="bmi-marker" style="left: ${compBmiPercent}%;"></div></div>
-                            </div>
-                        </div>
-                        <div class="score-circle" style="width:80px; height:80px; margin:8px auto"><div class="score-number" style="font-size:28px">${compare.result.overall_score}</div></div>
-                        <div class="score-label" style="font-size:12px">${compare.result.overall_status}</div>
-                        
-                        <table class="reference-table" style="font-size:11px; margin-top:12px">
-                            <tr><td>🩸 Glucose</td><td><strong>${compInp.glucose || 'N/A'}</strong> mg/dL</td><td>${compInp.glucose > 126 ? '🔴 High' : (compInp.glucose > 100 ? '🟡 Elevated' : '🟢 Normal')}</td></tr>
-                            <tr><td>❤️ BP</td><td><strong>${compInp.blood_pressure || 'N/A'}/${compInp.bp_diastolic || 'N/A'}</strong></td><td>${(compInp.blood_pressure > 140 || compInp.bp_diastolic > 90) ? '🔴 High' : ((compInp.blood_pressure > 130 || compInp.bp_diastolic > 80) ? '🟡 Elevated' : '🟢 Normal')}</td></tr>
-                            <tr><td>⚖️ BMI</td><td><strong>${compBmi.toFixed(1)}</strong></td><td>${compBmiCategory}</td></tr>
-                            <tr><td>📊 Score</td><td><strong>${compare.result.overall_score}/100</strong></td><td>${compare.result.overall_status}</td></tr>
-                        </table>
-                        
-                        <div class="compare-charts-row">
-                            <div class="compare-chart-box"><canvas id="compareTriangle2" width="180" height="140"></canvas><div class="chart-title" style="font-size:10px; margin-top:5px">Risk Triangle</div></div>
-                            <div class="compare-chart-box"><canvas id="compareBar2" width="180" height="140"></canvas><div class="chart-title" style="font-size:10px; margin-top:5px">Risk Bars</div></div>
-                        </div>
-                    </div>
-                </div>
-            `;
-            
-            // Initialize charts for both reports
-            setTimeout(() => {
-                const triCtx1 = document.getElementById('compareTriangle1')?.getContext('2d');
-                const barCtx1 = document.getElementById('compareBar1')?.getContext('2d');
-                const triCtx2 = document.getElementById('compareTriangle2')?.getContext('2d');
-                const barCtx2 = document.getElementById('compareBar2')?.getContext('2d');
-                
-                if (triCtx1) {
-                    compareTriangle1 = new Chart(triCtx1, {
-                        type: 'radar',
-                        data: { labels: ['Diabetes', 'Hypertension', 'Heart'], datasets: [{ label: 'Risk %', data: [current.result.diabetes.confidence, current.result.hypertension.confidence, current.result.heart_disease.confidence], backgroundColor: 'rgba(19,197,221,0.2)', borderColor: '#13c5dd', borderWidth: 2, pointBackgroundColor: '#13c5dd', pointRadius: 3 }] },
-                        options: { scales: { r: { beginAtZero: true, max: 100, ticks: { stepSize: 50 } } }, responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 8 } } } } }
-                    });
-                }
-                if (barCtx1) {
-                    let risks1 = [current.result.diabetes.confidence, current.result.hypertension.confidence, current.result.heart_disease.confidence];
-                    let maxRisk1 = Math.max(...risks1);
-                    compareBar1 = new Chart(barCtx1, {
-                        type: 'bar',
-                        data: { labels: ['D', 'H', 'HD'], datasets: [{ label: 'Risk %', data: risks1, backgroundColor: risks1.map(r => r === maxRisk1 ? '#dc2626' : '#13c5dd'), borderRadius: 4 }] },
-                        options: { responsive: true, maintainAspectRatio: true, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { position: 'bottom', labels: { font: { size: 8 } } } } }
-                    });
-                }
-                if (triCtx2) {
-                    compareTriangle2 = new Chart(triCtx2, {
-                        type: 'radar',
-                        data: { labels: ['Diabetes', 'Hypertension', 'Heart'], datasets: [{ label: 'Risk %', data: [compare.result.diabetes.confidence, compare.result.hypertension.confidence, compare.result.heart_disease.confidence], backgroundColor: 'rgba(19,197,221,0.2)', borderColor: '#13c5dd', borderWidth: 2, pointBackgroundColor: '#13c5dd', pointRadius: 3 }] },
-                        options: { scales: { r: { beginAtZero: true, max: 100, ticks: { stepSize: 50 } } }, responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 8 } } } } }
-                    });
-                }
-                if (barCtx2) {
-                    let risks2 = [compare.result.diabetes.confidence, compare.result.hypertension.confidence, compare.result.heart_disease.confidence];
-                    let maxRisk2 = Math.max(...risks2);
-                    compareBar2 = new Chart(barCtx2, {
-                        type: 'bar',
-                        data: { labels: ['D', 'H', 'HD'], datasets: [{ label: 'Risk %', data: risks2, backgroundColor: risks2.map(r => r === maxRisk2 ? '#dc2626' : '#13c5dd'), borderRadius: 4 }] },
-                        options: { responsive: true, maintainAspectRatio: true, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { position: 'bottom', labels: { font: { size: 8 } } } } }
-                    });
-                }
-            }, 100);
-        }
-        // Mixed types fallback
-        else {
-            document.getElementById('compareResult').innerHTML = `
-                <div class="compare-grid">
-                    <div class="compare-card"><h4>Current: ${formatDateTime(current.date_formatted)}</h4>${current.type === 'lung_xray' ? `<div><strong>Prediction:</strong> ${current.result.prediction}<br><strong>Risk:</strong> ${current.result.risk_level}</div>` : `<div><strong>Diabetes:</strong> ${current.result.diabetes.risk_level}<br><strong>Score:</strong> ${current.result.overall_score}/100</div>`}</div>
-                    <div class="compare-card"><h4>Comparing: ${formatDateTime(compare.date_formatted)}</h4>${compare.type === 'lung_xray' ? `<div><strong>Prediction:</strong> ${compare.result.prediction}<br><strong>Risk:</strong> ${compare.result.risk_level}</div>` : `<div><strong>Diabetes:</strong> ${compare.result.diabetes.risk_level}<br><strong>Score:</strong> ${compare.result.overall_score}/100</div>`}</div>
-                </div>
-            `;
-        }
-    }
-    
-    function downloadPDF() {
-        const pdfContent = document.createElement('div');
-        pdfContent.style.padding = '30px';
-        pdfContent.style.backgroundColor = 'white';
-        pdfContent.style.fontFamily = 'sans-serif';
-        
-        if (!currentPrediction) return;
-        
-        let html = `<div style="text-align: center; margin-bottom: 20px;"><h1 style="color: #13c5dd;">CureWise Health Report</h1><p style="color: #64748b;">${formatDateTime(currentPrediction.date_formatted)}</p></div>`;
-        
-        if (currentPrediction.type === 'lung_xray') {
-            if (currentPrediction.image_base64) html += `<div style="text-align: center;"><img src="data:image/png;base64,${currentPrediction.image_base64}" style="max-width: 100%; max-height: 200px;"></div>`;
-            html += `<div><strong>Prediction:</strong> ${currentPrediction.result.prediction}<br><strong>Risk:</strong> ${currentPrediction.result.risk_level}</div>`;
-        } else {
-            html += `<div><strong>Diabetes Risk:</strong> ${currentPrediction.result.diabetes.risk_level}<br><strong>Overall Score:</strong> ${currentPrediction.result.overall_score}/100</div>`;
+    // ========== FIXED PDF DOWNLOAD USING PRINT ==========
+    function downloadPDFUsingPrint() {
+        if (!currentPrediction) {
+            showToast('No report to download', true);
+            return;
         }
         
-        pdfContent.innerHTML = html;
-        let tempContainer = document.createElement('div');
-        tempContainer.style.position = 'fixed';
-        tempContainer.style.left = '-9999px';
-        tempContainer.appendChild(pdfContent);
-        document.body.appendChild(tempContainer);
+        // Show a temporary div with the report content for printing
+        const printWindow = window.open('', '_blank');
+        if (!printWindow) {
+            showToast('Please allow pop-ups to download PDF', true);
+            return;
+        }
         
-        html2pdf().set({ margin: 0.5, filename: `curewise_report_${currentPrediction.id}.pdf` }).from(pdfContent).save().then(() => { document.body.removeChild(tempContainer); });
+        // Get the modal body content
+        const modalBodyContent = document.getElementById('modalBody').innerHTML;
+        const modalDate = document.getElementById('modalDate').innerHTML;
+        
+        // Create full HTML document for printing
+        printWindow.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>CureWise Health Report</title>
+                <meta charset="UTF-8">
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+                <style>
+                    * { margin: 0; padding: 0; box-sizing: border-box; }
+                    body {
+                        font-family: 'Segoe UI', Arial, sans-serif;
+                        padding: 40px;
+                        background: white;
+                        color: #333;
+                    }
+                    .report-header {
+                        text-align: center;
+                        margin-bottom: 30px;
+                        padding-bottom: 20px;
+                        border-bottom: 2px solid #13c5dd;
+                    }
+                    .report-header h1 {
+                        color: #13c5dd;
+                        font-size: 28px;
+                        margin-bottom: 10px;
+                    }
+                    .report-header p {
+                        color: #666;
+                        font-size: 14px;
+                    }
+                    .report-date {
+                        text-align: right;
+                        margin-bottom: 20px;
+                        font-size: 12px;
+                        color: #666;
+                    }
+                    .card-modern {
+                        background: white;
+                        border-radius: 16px;
+                        padding: 20px;
+                        margin-bottom: 20px;
+                        border: 1px solid #e0e0e0;
+                    }
+                    .card-title {
+                        font-size: 1.2rem;
+                        font-weight: 700;
+                        margin-bottom: 15px;
+                        color: #1a2a3a;
+                        border-left: 4px solid #13c5dd;
+                        padding-left: 12px;
+                    }
+                    .bmi-value-large {
+                        font-size: 42px;
+                        font-weight: 800;
+                        color: #13c5dd;
+                        text-align: center;
+                    }
+                    .score-circle {
+                        width: 120px;
+                        height: 120px;
+                        background: linear-gradient(135deg, #13c5dd, #0fa3b8);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        margin: 0 auto 12px;
+                    }
+                    .score-number { font-size: 40px; font-weight: 800; color: white; }
+                    .risk-level {
+                        font-size: 18px;
+                        font-weight: 800;
+                        padding: 4px 12px;
+                        border-radius: 50px;
+                        display: inline-block;
+                    }
+                    .risk-level.high { background: #fee2e2; color: #dc2626; }
+                    .risk-level.medium { background: #fef3c7; color: #d97706; }
+                    .risk-level.low { background: #dcfce7; color: #16a34a; }
+                    .reference-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                    }
+                    .reference-table th, .reference-table td {
+                        padding: 10px;
+                        text-align: left;
+                        border-bottom: 1px solid #e0e0e0;
+                    }
+                    .reference-table th { background: #f8fafc; }
+                    .status-badge {
+                        display: inline-block;
+                        padding: 2px 8px;
+                        border-radius: 50px;
+                        font-size: 11px;
+                        font-weight: 600;
+                    }
+                    .status-normal { background: #dcfce7; color: #16a34a; }
+                    .status-high { background: #fee2e2; color: #dc2626; }
+                    .images-grid {
+                        display: grid;
+                        grid-template-columns: 1fr 1fr;
+                        gap: 20px;
+                        margin-bottom: 20px;
+                    }
+                    .image-card {
+                        text-align: center;
+                        border: 1px solid #e0e0e0;
+                        border-radius: 12px;
+                        padding: 15px;
+                    }
+                    .image-card img {
+                        max-width: 100%;
+                        max-height: 200px;
+                    }
+                    .recommendation-item {
+                        padding: 8px 12px;
+                        margin-bottom: 8px;
+                        background: #f8f9fa;
+                        border-radius: 8px;
+                    }
+                    .disclaimer {
+                        background: #fff3cd;
+                        padding: 12px;
+                        border-radius: 8px;
+                        font-size: 11px;
+                        text-align: center;
+                        margin-top: 20px;
+                    }
+                    @media print {
+                        body { padding: 20px; }
+                        .no-print { display: none; }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="report-header">
+                    <h1>CureWise Health Report</h1>
+                    <p>AI-Powered Health Assessment</p>
+                </div>
+                <div class="report-date">
+                    Generated on: ${new Date().toLocaleString()}
+                </div>
+                <div>
+                    ${modalBodyContent}
+                </div>
+                <div class="disclaimer">
+                    <strong>Medical Disclaimer:</strong> This report is generated by an AI-powered health assessment tool. 
+                    Always consult a qualified healthcare provider for medical advice.
+                </div>
+            </body>
+            </html>
+        `);
+        
+        printWindow.document.close();
+        
+        // Wait for images and content to load then trigger print
+        setTimeout(() => {
+            printWindow.print();
+            showToast('PDF downloaded successfully!');
+        }, 1000);
     }
     
-    function showToast(msg) {
+    function showToast(msg, isError = false) {
         let toast = document.createElement('div');
         toast.textContent = msg;
-        toast.style.cssText = 'position:fixed; bottom:20px; right:20px; background:#13c5dd; color:white; padding:10px 20px; border-radius:40px; z-index:9999; animation:fadeOut 3s forwards';
+        toast.style.cssText = `position:fixed; bottom:20px; right:20px; background:${isError ? '#dc2626' : '#13c5dd'}; color:white; padding:10px 20px; border-radius:40px; z-index:9999; animation:fadeOut 3s forwards`;
         document.body.appendChild(toast);
         setTimeout(() => toast.remove(), 3000);
     }
@@ -1596,6 +1604,180 @@ if (current.type === 'lung_xray' && compare.type === 'lung_xray') {
     
     document.getElementById('detailModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
     document.getElementById('compareModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeCompareModal(); });
+    
+    // ========== ENHANCED openCompareModal ==========
+    function openCompareModal(currentId) {
+        let otherPredictions = predictionsData.filter(p => p.id !== currentId);
+        if (otherPredictions.length === 0) { alert('No other predictions to compare with'); return; }
+        let compareBody = document.getElementById('compareBody');
+        compareBody.innerHTML = `
+            <div class="select-compare">
+                <label style="font-weight: 600; margin-bottom: 10px; display: block;">Select second report to compare:</label>
+                <select id="compareSelect">${otherPredictions.map(p => `<option value="${p.id}">${formatDateTime(p.date_formatted)} - ${p.type === 'lung_xray' ? p.result.prediction : 'Health Report'}</option>`).join('')}</select>
+            </div>
+            <div id="compareResult"></div>
+        `;
+        document.getElementById('compareSelect').onchange = () => updateCompare(currentId, document.getElementById('compareSelect').value);
+        updateCompare(currentId, otherPredictions[0].id);
+        document.getElementById('compareModal').style.display = 'flex';
+        closeModal();
+    }
+    
+    // ========== ENHANCED updateCompare ==========
+    function updateCompare(currentId, compareId) {
+        let current = predictionsData.find(p => p.id === currentId);
+        let compare = predictionsData.find(p => p.id === compareId);
+        if (!current || !compare) return;
+        
+        if (compareTriangle1) { compareTriangle1.destroy(); compareTriangle1 = null; }
+        if (compareBar1) { compareBar1.destroy(); compareBar1 = null; }
+        if (compareTriangle2) { compareTriangle2.destroy(); compareTriangle2 = null; }
+        if (compareBar2) { compareBar2.destroy(); compareBar2 = null; }
+        
+        if (current.type === 'lung_xray' && compare.type === 'lung_xray') {
+            let currXray = current.image_base64 ? `data:image/png;base64,${current.image_base64}` : '';
+            let currHeat = current.heatmap_base64 || '';
+            let compXray = compare.image_base64 ? `data:image/png;base64,${compare.image_base64}` : '';
+            let compHeat = compare.heatmap_base64 || '';
+            
+            if (currHeat && !currHeat.startsWith('data:image')) { currHeat = 'data:image/png;base64,' + currHeat; }
+            if (compHeat && !compHeat.startsWith('data:image')) { compHeat = 'data:image/png;base64,' + compHeat; }
+            
+            document.getElementById('compareResult').innerHTML = `
+                <div class="compare-grid">
+                    <div class="compare-card">
+                        <h4>📌 Current: ${formatDateTime(current.date_formatted)}</h4>
+                        <div class="compare-images-row">
+                            <div class="compare-img-card"><img src="${currXray}" onerror="this.src='https://placehold.co/300x200?text=No+X-Ray'"><div class="compare-img-label">Original X-Ray 🩻</div></div>
+                            <div class="compare-img-card"><img src="${currHeat}" onerror="this.src='https://placehold.co/300x200?text=Heatmap+NA'"><div class="compare-img-label">🔥 AI Heatmap</div></div>
+                        </div>
+                        <div class="compare-metric"><strong>Prediction:</strong> ${current.result.prediction}</div>
+                        <div class="compare-metric"><strong>Confidence:</strong> ${current.result.confidence}%</div>
+                        <div class="compare-metric"><strong>Risk Level:</strong> ${current.result.risk_level}</div>
+                    </div>
+                    <div class="compare-card">
+                        <h4>🔄 Comparing: ${formatDateTime(compare.date_formatted)}</h4>
+                        <div class="compare-images-row">
+                            <div class="compare-img-card"><img src="${compXray}" onerror="this.src='https://placehold.co/300x200?text=No+X-Ray'"><div class="compare-img-label">Original X-Ray 🩻</div></div>
+                            <div class="compare-img-card"><img src="${compHeat}" onerror="this.src='https://placehold.co/300x200?text=Heatmap+NA'"><div class="compare-img-label">🔥 AI Heatmap</div></div>
+                        </div>
+                        <div class="compare-metric"><strong>Prediction:</strong> ${compare.result.prediction}</div>
+                        <div class="compare-metric"><strong>Confidence:</strong> ${compare.result.confidence}%</div>
+                        <div class="compare-metric"><strong>Risk Level:</strong> ${compare.result.risk_level}</div>
+                    </div>
+                </div>
+            `;
+        }
+        else if (current.type === 'complete_health_report' && compare.type === 'complete_health_report') {
+            let currInp = current.result.diabetes_input || {};
+            let compInp = compare.result.diabetes_input || {};
+            let currBmi = current.result.bmi;
+            let compBmi = compare.result.bmi;
+            let currBmiCategory = currBmi >= 30 ? 'Obese' : (currBmi >= 25 ? 'Overweight' : (currBmi < 18.5 ? 'Underweight' : 'Normal'));
+            let compBmiCategory = compBmi >= 30 ? 'Obese' : (compBmi >= 25 ? 'Overweight' : (compBmi < 18.5 ? 'Underweight' : 'Normal'));
+            let currBmiPercent = Math.min((currBmi / 40) * 100, 100);
+            let compBmiPercent = Math.min((compBmi / 40) * 100, 100);
+            
+            document.getElementById('compareResult').innerHTML = `
+                <div class="compare-grid">
+                    <div class="compare-card">
+                        <h4>📌 Current: ${formatDateTime(current.date_formatted)}</h4>
+                        <div class="card-modern" style="padding:12px; margin-bottom:12px">
+                            <div class="bmi-value-large" style="font-size:28px">${currBmi.toFixed(1)} - ${currBmiCategory}</div>
+                            <div class="bmi-slider-container" style="padding:8px">
+                                <div class="bmi-track"><div class="bmi-marker" style="left: ${currBmiPercent}%;"></div></div>
+                            </div>
+                        </div>
+                        <div class="score-circle" style="width:80px; height:80px; margin:8px auto"><div class="score-number" style="font-size:28px">${current.result.overall_score}</div></div>
+                        <div class="score-label" style="font-size:12px">${current.result.overall_status}</div>
+                        
+                        <table class="reference-table" style="font-size:11px; margin-top:12px">
+                            <tr><td>🩸 Glucose</td><td><strong>${currInp.glucose || 'N/A'}</strong> mg/dL</td><td>${currInp.glucose > 126 ? '🔴 High' : (currInp.glucose > 100 ? '🟡 Elevated' : '🟢 Normal')}</td></tr>
+                            <tr><td>❤️ BP</td><td><strong>${currInp.blood_pressure || 'N/A'}/${currInp.bp_diastolic || 'N/A'}</strong></td><td>${(currInp.blood_pressure > 140 || currInp.bp_diastolic > 90) ? '🔴 High' : ((currInp.blood_pressure > 130 || currInp.bp_diastolic > 80) ? '🟡 Elevated' : '🟢 Normal')}</td></tr>
+                            <tr><td>⚖️ BMI</td><td><strong>${currBmi.toFixed(1)}</strong></td><td>${currBmiCategory}</td></tr>
+                            <tr><td>📊 Score</td><td><strong>${current.result.overall_score}/100</strong></td><td>${current.result.overall_status}</td></tr>
+                        </table>
+                        
+                        <div class="compare-charts-row">
+                            <div class="compare-chart-box"><canvas id="compareTriangle1" width="180" height="140"></canvas><div class="chart-title" style="font-size:10px; margin-top:5px">Risk Triangle</div></div>
+                            <div class="compare-chart-box"><canvas id="compareBar1" width="180" height="140"></canvas><div class="chart-title" style="font-size:10px; margin-top:5px">Risk Bars</div></div>
+                        </div>
+                    </div>
+                    <div class="compare-card">
+                        <h4>🔄 Comparing: ${formatDateTime(compare.date_formatted)}</h4>
+                        <div class="card-modern" style="padding:12px; margin-bottom:12px">
+                            <div class="bmi-value-large" style="font-size:28px">${compBmi.toFixed(1)} - ${compBmiCategory}</div>
+                            <div class="bmi-slider-container" style="padding:8px">
+                                <div class="bmi-track"><div class="bmi-marker" style="left: ${compBmiPercent}%;"></div></div>
+                            </div>
+                        </div>
+                        <div class="score-circle" style="width:80px; height:80px; margin:8px auto"><div class="score-number" style="font-size:28px">${compare.result.overall_score}</div></div>
+                        <div class="score-label" style="font-size:12px">${compare.result.overall_status}</div>
+                        
+                        <table class="reference-table" style="font-size:11px; margin-top:12px">
+                            <tr><td>🩸 Glucose</td><td><strong>${compInp.glucose || 'N/A'}</strong> mg/dL</td><td>${compInp.glucose > 126 ? '🔴 High' : (compInp.glucose > 100 ? '🟡 Elevated' : '🟢 Normal')}</td></tr>
+                            <tr><td>❤️ BP</td><td><strong>${compInp.blood_pressure || 'N/A'}/${compInp.bp_diastolic || 'N/A'}</strong></td><td>${(compInp.blood_pressure > 140 || compInp.bp_diastolic > 90) ? '🔴 High' : ((compInp.blood_pressure > 130 || compInp.bp_diastolic > 80) ? '🟡 Elevated' : '🟢 Normal')}</td></tr>
+                            <tr><td>⚖️ BMI</td><td><strong>${compBmi.toFixed(1)}</strong></td><td>${compBmiCategory}</td></tr>
+                            <tr><td>📊 Score</td><td><strong>${compare.result.overall_score}/100</strong></td><td>${compare.result.overall_status}</td></tr>
+                        </table>
+                        
+                        <div class="compare-charts-row">
+                            <div class="compare-chart-box"><canvas id="compareTriangle2" width="180" height="140"></canvas><div class="chart-title" style="font-size:10px; margin-top:5px">Risk Triangle</div></div>
+                            <div class="compare-chart-box"><canvas id="compareBar2" width="180" height="140"></canvas><div class="chart-title" style="font-size:10px; margin-top:5px">Risk Bars</div></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                const triCtx1 = document.getElementById('compareTriangle1')?.getContext('2d');
+                const barCtx1 = document.getElementById('compareBar1')?.getContext('2d');
+                const triCtx2 = document.getElementById('compareTriangle2')?.getContext('2d');
+                const barCtx2 = document.getElementById('compareBar2')?.getContext('2d');
+                
+                if (triCtx1) {
+                    compareTriangle1 = new Chart(triCtx1, {
+                        type: 'radar',
+                        data: { labels: ['Diabetes', 'Hypertension', 'Heart'], datasets: [{ label: 'Risk %', data: [current.result.diabetes.confidence, current.result.hypertension.confidence, current.result.heart_disease.confidence], backgroundColor: 'rgba(19,197,221,0.2)', borderColor: '#13c5dd', borderWidth: 2, pointBackgroundColor: '#13c5dd', pointRadius: 3 }] },
+                        options: { scales: { r: { beginAtZero: true, max: 100, ticks: { stepSize: 50 } } }, responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 8 } } } } }
+                    });
+                }
+                if (barCtx1) {
+                    let risks1 = [current.result.diabetes.confidence, current.result.hypertension.confidence, current.result.heart_disease.confidence];
+                    let maxRisk1 = Math.max(...risks1);
+                    compareBar1 = new Chart(barCtx1, {
+                        type: 'bar',
+                        data: { labels: ['D', 'H', 'HD'], datasets: [{ label: 'Risk %', data: risks1, backgroundColor: risks1.map(r => r === maxRisk1 ? '#dc2626' : '#13c5dd'), borderRadius: 4 }] },
+                        options: { responsive: true, maintainAspectRatio: true, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { position: 'bottom', labels: { font: { size: 8 } } } } }
+                    });
+                }
+                if (triCtx2) {
+                    compareTriangle2 = new Chart(triCtx2, {
+                        type: 'radar',
+                        data: { labels: ['Diabetes', 'Hypertension', 'Heart'], datasets: [{ label: 'Risk %', data: [compare.result.diabetes.confidence, compare.result.hypertension.confidence, compare.result.heart_disease.confidence], backgroundColor: 'rgba(19,197,221,0.2)', borderColor: '#13c5dd', borderWidth: 2, pointBackgroundColor: '#13c5dd', pointRadius: 3 }] },
+                        options: { scales: { r: { beginAtZero: true, max: 100, ticks: { stepSize: 50 } } }, responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 8 } } } } }
+                    });
+                }
+                if (barCtx2) {
+                    let risks2 = [compare.result.diabetes.confidence, compare.result.hypertension.confidence, compare.result.heart_disease.confidence];
+                    let maxRisk2 = Math.max(...risks2);
+                    compareBar2 = new Chart(barCtx2, {
+                        type: 'bar',
+                        data: { labels: ['D', 'H', 'HD'], datasets: [{ label: 'Risk %', data: risks2, backgroundColor: risks2.map(r => r === maxRisk2 ? '#dc2626' : '#13c5dd'), borderRadius: 4 }] },
+                        options: { responsive: true, maintainAspectRatio: true, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { position: 'bottom', labels: { font: { size: 8 } } } } }
+                    });
+                }
+            }, 100);
+        }
+        else {
+            document.getElementById('compareResult').innerHTML = `
+                <div class="compare-grid">
+                    <div class="compare-card"><h4>Current: ${formatDateTime(current.date_formatted)}</h4>${current.type === 'lung_xray' ? `<div><strong>Prediction:</strong> ${current.result.prediction}<br><strong>Risk:</strong> ${current.result.risk_level}</div>` : `<div><strong>Diabetes:</strong> ${current.result.diabetes.risk_level}<br><strong>Score:</strong> ${current.result.overall_score}/100</div>`}</div>
+                    <div class="compare-card"><h4>Comparing: ${formatDateTime(compare.date_formatted)}</h4>${compare.type === 'lung_xray' ? `<div><strong>Prediction:</strong> ${compare.result.prediction}<br><strong>Risk:</strong> ${compare.result.risk_level}</div>` : `<div><strong>Diabetes:</strong> ${compare.result.diabetes.risk_level}<br><strong>Score:</strong> ${compare.result.overall_score}/100</div>`}</div>
+                </div>
+            `;
+        }
+    }
 </script>
 
 </body>
