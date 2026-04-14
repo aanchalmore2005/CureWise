@@ -239,7 +239,11 @@ def profile():
             except:
                 pass
         
-        return render_template('profile.html', user=user_data, age=age)
+                # Count predictions for this user
+        preds = db.collection('predictions').where('user_id', '==', session['user_id']).get()
+        predictions_count = len(list(preds))
+        
+        return render_template('profile.html', user=user_data, age=age, predictions_count=predictions_count)
     
     except Exception as e:
         print("Profile error:", str(e))

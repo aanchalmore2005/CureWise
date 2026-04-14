@@ -21,19 +21,24 @@
             --white: #FFFFFF;
         }
 
+        body {
+            background: #f8fafc;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
         .profile-container {
             max-width: 1000px;
-            margin: 50px auto;
+            margin: 40px auto;
             padding: 20px;
         }
         
         .profile-header {
-            background: var(--white);
+            background: white;
             border-radius: 24px;
             padding: 30px;
             margin-bottom: 30px;
-            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
-            border: 1px solid var(--gray-200);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e9ecef;
             position: relative;
             overflow: hidden;
         }
@@ -45,20 +50,20 @@
             left: 0;
             right: 0;
             height: 4px;
-            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
         }
         
         .profile-avatar {
             width: 120px;
             height: 120px;
-            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             margin: 0 auto 20px;
-            border: 4px solid var(--white);
-            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            border: 4px solid white;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
             position: relative;
             cursor: pointer;
             transition: all 0.3s ease;
@@ -70,7 +75,7 @@
         
         .profile-avatar i {
             font-size: 60px;
-            color: var(--white);
+            color: white;
         }
         
         .profile-avatar-img {
@@ -105,6 +110,7 @@
             color: var(--dark);
             margin-bottom: 5px;
             text-align: center;
+            font-weight: 700;
         }
         
         .profile-meta {
@@ -119,27 +125,82 @@
         }
         
         .profile-meta i {
-            color: #13c5dd;
+            color: var(--primary);
             margin-right: 5px;
         }
         
-        /* Tabs */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 10px;
+            margin: 20px 0 5px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+        
+        .health-summary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .summary-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+        
+        .summary-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(19, 197, 221, 0.1);
+            border-color: rgba(19, 197, 221, 0.3);
+        }
+        
+        .summary-card i {
+            font-size: 32px;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+        
+        .summary-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+        
+        .summary-card .label {
+            font-size: 13px;
+            color: var(--gray-600);
+            margin-top: 5px;
+        }
+        
         .profile-tabs {
             display: flex;
             gap: 10px;
             margin-bottom: 25px;
             flex-wrap: wrap;
-            border-bottom: 1px solid var(--gray-200);
+            border-bottom: 1px solid #e9ecef;
             padding-bottom: 10px;
         }
         
         .profile-tab {
             padding: 10px 24px;
-            background: transparent;
+            background: #f1f5f9;
             border: none;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 600;
-            color: var(--gray-600);
+            color: #475569;
             cursor: pointer;
             transition: all 0.3s ease;
             border-radius: 40px;
@@ -147,10 +208,11 @@
         
         .profile-tab:hover {
             color: var(--primary);
+            background: rgba(19, 197, 221, 0.1);
         }
         
         .profile-tab.active {
-            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
             color: white;
         }
         
@@ -169,34 +231,29 @@
         }
         
         .profile-section {
-            background: var(--white);
+            background: white;
             border-radius: 20px;
-            padding: 30px;
+            padding: 25px;
             margin-bottom: 0;
-            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
-            border: 1px solid var(--gray-200);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e9ecef;
         }
         
         .profile-section h3 {
-            font-size: 20px;
+            font-size: 18px;
+            font-weight: 700;
             margin-bottom: 20px;
             color: var(--dark);
             display: flex;
             align-items: center;
             gap: 10px;
+            border-left: 4px solid var(--primary);
+            padding-left: 15px;
         }
         
         .profile-section h3 i {
-            color: #13c5dd;
-            font-size: 24px;
-        }
-        
-        .profile-section h3::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: var(--gray-200);
-            margin-left: 15px;
+            color: var(--primary);
+            font-size: 20px;
         }
         
         .info-grid {
@@ -211,40 +268,40 @@
         
         .form-group label {
             display: block;
-            margin-bottom: 5px;
+            margin-bottom: 6px;
             font-weight: 600;
             color: var(--dark);
-            font-size: 14px;
+            font-size: 13px;
         }
         
         .form-group input,
         .form-group select {
             width: 100%;
-            padding: 12px;
-            border: 1px solid var(--gray-200);
-            border-radius: 10px;
-            font-size: 16px;
+            padding: 12px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
             transition: all 0.3s ease;
-            background: var(--white);
+            background: white;
         }
         
         .form-group input:focus,
         .form-group select:focus {
             outline: none;
-            border-color: #13c5dd;
+            border-color: var(--primary);
             box-shadow: 0 0 0 3px rgba(19, 197, 221, 0.1);
         }
         
         .form-group input:read-only,
         .form-group input:disabled {
-            background: var(--light);
+            background: #f8fafc;
             color: var(--gray-600);
         }
         
         .checkbox-group {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
+            gap: 12px;
             margin-top: 15px;
         }
         
@@ -255,23 +312,24 @@
             cursor: pointer;
             color: var(--dark);
             font-weight: 400;
+            font-size: 14px;
         }
         
         .checkbox-group input[type="checkbox"] {
             width: 18px;
             height: 18px;
-            accent-color: #13c5dd;
+            accent-color: var(--primary);
         }
         
         .condition-tag {
             display: inline-block;
-            padding: 6px 15px;
+            padding: 5px 14px;
             background: rgba(19, 197, 221, 0.1);
-            color: #0fa3b8;
+            color: var(--primary-dark);
             border-radius: 50px;
-            font-size: 14px;
+            font-size: 13px;
             margin: 0 5px 10px 0;
-            border: 1px solid #4fd9ee;
+            border: 1px solid rgba(19, 197, 221, 0.2);
         }
         
         .edit-toggle {
@@ -282,11 +340,12 @@
         }
         
         .btn-edit {
-            padding: 10px 25px;
-            background: var(--white);
-            border: 1px solid var(--gray-200);
-            color: var(--gray-600);
-            border-radius: 50px;
+            padding: 8px 22px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            border-radius: 40px;
+            font-size: 14px;
             font-weight: 500;
             transition: all 0.3s ease;
             cursor: pointer;
@@ -294,16 +353,17 @@
         
         .btn-edit:hover {
             background: rgba(19, 197, 221, 0.1);
-            color: #13c5dd;
-            border-color: #13c5dd;
+            color: var(--primary);
+            border-color: var(--primary);
         }
         
         .btn-save {
-            padding: 10px 25px;
-            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
-            color: var(--white);
+            padding: 8px 22px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
             border: none;
-            border-radius: 50px;
+            border-radius: 40px;
+            font-size: 14px;
             font-weight: 500;
             transition: all 0.3s ease;
             cursor: pointer;
@@ -311,7 +371,7 @@
         
         .btn-save:hover {
             transform: translateY(-2px);
-            box-shadow: 0 20px 40px -12px rgba(19, 197, 221, 0.3);
+            box-shadow: 0 10px 25px rgba(19, 197, 221, 0.3);
         }
         
         .btn-danger {
@@ -326,76 +386,6 @@
             border-color: #dc2626;
         }
         
-        .progress-bar {
-            width: 100%;
-            height: 8px;
-            background: var(--gray-200);
-            border-radius: 4px;
-            margin: 20px 0 5px;
-            overflow: hidden;
-        }
-        
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(135deg, #13c5dd 0%, #2ab3c9 100%);
-            border-radius: 4px;
-            transition: width 0.3s ease;
-        }
-        
-        .photo-upload input {
-            display: none;
-        }
-        
-        .readonly-mode .form-group input:not([type="checkbox"]),
-        .readonly-mode .form-group select,
-        .readonly-mode .checkbox-group input {
-            pointer-events: none;
-            background: var(--light);
-            opacity: 0.9;
-        }
-        
-        .edit-mode .form-group input:not([type="checkbox"]),
-        .edit-mode .form-group select,
-        .edit-mode .checkbox-group input {
-            pointer-events: auto;
-            background: var(--white);
-            border-color: #13c5dd;
-        }
-        
-        /* Health Summary Cards */
-        .health-summary {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-            margin-bottom: 25px;
-        }
-        
-        .summary-card {
-            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
-            border-radius: 16px;
-            padding: 15px;
-            text-align: center;
-            border: 1px solid var(--gray-200);
-        }
-        
-        .summary-card i {
-            font-size: 28px;
-            color: #13c5dd;
-            margin-bottom: 8px;
-        }
-        
-        .summary-card .value {
-            font-size: 24px;
-            font-weight: 700;
-            color: var(--dark);
-        }
-        
-        .summary-card .label {
-            font-size: 12px;
-            color: var(--gray-600);
-        }
-        
-        /* Modal */
         .modal-overlay {
             display: none;
             position: fixed;
@@ -426,7 +416,7 @@
         
         .modal-header {
             padding: 20px 25px;
-            border-bottom: 1px solid var(--gray-200);
+            border-bottom: 1px solid #e9ecef;
         }
         
         .modal-body {
@@ -435,10 +425,30 @@
         
         .modal-footer {
             padding: 20px 25px;
-            border-top: 1px solid var(--gray-200);
+            border-top: 1px solid #e9ecef;
             display: flex;
             justify-content: flex-end;
             gap: 12px;
+        }
+        
+        .photo-upload input {
+            display: none;
+        }
+        
+        .readonly-mode .form-group input:not([type="checkbox"]),
+        .readonly-mode .form-group select,
+        .readonly-mode .checkbox-group input {
+            pointer-events: none;
+            background: #f8fafc;
+            opacity: 0.9;
+        }
+        
+        .edit-mode .form-group input:not([type="checkbox"]),
+        .edit-mode .form-group select,
+        .edit-mode .checkbox-group input {
+            pointer-events: auto;
+            background: white;
+            border-color: var(--primary);
         }
         
         @media (max-width: 768px) {

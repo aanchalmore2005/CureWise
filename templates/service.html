@@ -18,11 +18,109 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='plugins/icofont/icofont.min.css') }}">
   <!-- Main Stylesheet -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  
+  <style>
+    /* Make all feature cards equal height */
+    .feature-card {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        background: white;
+        border-radius: 20px;
+        padding: 25px 20px;
+        text-align: center;
+        transition: all 0.3s ease;
+        border: 1px solid #e9ecef;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.03);
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(19, 197, 221, 0.12);
+        border-color: rgba(19, 197, 221, 0.3);
+    }
+    
+    .feature-card .feature-list {
+        flex-grow: 1;
+        text-align: left;
+        list-style: none;
+        padding-left: 0;
+    }
+    
+    .feature-card .feature-list li {
+        padding: 6px 0;
+        font-size: 13px;
+        color: #475569;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .feature-card .feature-list li i {
+        color: #10b981;
+    }
+    
+    .mb-4 {
+        margin-bottom: 1.5rem;
+    }
+    
+    /* BIG IMAGE - NO DOUBLE BOXES */
+    .card-big-img {
+        width: 100%;
+        max-height: 200px;
+        object-fit: cover;
+        border-radius: 16px;
+        margin-bottom: 20px;
+    }
+    
+    /* For placeholder images - remove later */
+    .img-placeholder {
+        background: linear-gradient(135deg, #13c5dd 0%, #0fa3b8 100%);
+        height: 160px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 16px;
+        margin-bottom: 20px;
+        color: white;
+        font-size: 48px;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #13c5dd, #0fa3b8);
+        border: none;
+        padding: 10px 24px;
+        border-radius: 50px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        display: inline-block;
+        margin-top: 15px;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(19, 197, 221, 0.35);
+    }
+    
+    h3 {
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin: 15px 0 12px;
+        color: #0F172A;
+    }
+    
+    p {
+        color: #475569;
+        font-size: 14px;
+        line-height: 1.5;
+        margin-bottom: 18px;
+    }
+  </style>
 </head>
 
 <body>
 
-<!-- Modern Header Start - SAME AS INDEX.HTML -->
+<!-- Modern Header Start -->
 <header class="modern-header">
   <div class="top-bar">
     <div class="container">
@@ -59,12 +157,9 @@
           <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
           <li class="nav-item"><a class="nav-link active" href="{{ url_for('service') }}">Services</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
-          <!-- <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li> -->
-<li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
           
-          <!-- Authentication - Dynamic based on session -->
           {% if session.user_id %}
-            <!-- User is logged in - Dropdown with username -->
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
                 <i class="icofont-user"></i> {{ session.user_name or 'User' }}
@@ -77,7 +172,6 @@
               </ul>
             </li>
           {% else %}
-            <!-- User is not logged in -->
             <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Login</a></li>
             <li class="nav-item"><a class="nav-link btn btn-primary btn-sm text-white" href="{{ url_for('signup') }}" style="padding: 8px 20px !important; border-radius: 50px;">Sign Up</a></li>
           {% endif %}
@@ -113,125 +207,124 @@
     </div>
     
     <div class="row">
-      <div class="col-lg-4 col-md-6">
+      
+      <!-- Card 1: Lung X-Ray Analysis -->
+      <div class="col-lg-4 col-md-6 mb-4">
         <div class="feature-card">
-          <div class="feature-icon">
-            <i class="icofont-x-ray"></i>
-          </div>
+          <!-- BIG IMAGE - NO DOUBLE BOX -->
+          <img src="{{ url_for('static', filename='images/service/img-2.jpg') }}" alt="Lung X-Ray" class="card-big-img" onerror="this.src='https://placehold.co/400x200/13c5dd/white?text=X-RAY+ANALYSIS'">
           <h3>Lung X-Ray Analysis</h3>
-          <p>Upload chest X-rays for Pneumonia, COVID-19, and Tuberculosis detection with heatmap visualization showing affected areas.</p>
-          <ul class="feature-list" style="margin-bottom: 20px;">
+          <p>Upload chest X-rays for AI-powered detection with heatmap visualization.</p>
+          <ul class="feature-list">
+            <li><i class="icofont-check-circled"></i> Normal Lung Detection</li>
             <li><i class="icofont-check-circled"></i> Pneumonia Detection</li>
-            <li><i class="icofont-check-circled"></i> COVID-19 Analysis</li>
-            <li><i class="icofont-check-circled"></i> Tuberculosis Screening</li>
+            <li><i class="icofont-check-circled"></i> COVID-19 Detection</li>
           </ul>
           {% if session.user_id %}
-            <a href="#" class="btn btn-primary">Upload X-Ray <i class="icofont-simple-right"></i></a>
+            <a href="{{ url_for('lung_analysis') }}" class="btn btn-primary">Upload X-Ray <i class="icofont-simple-right"></i></a>
           {% else %}
             <a href="{{ url_for('login') }}" class="btn btn-primary">Login to Upload <i class="icofont-simple-right"></i></a>
           {% endif %}
         </div>
       </div>
       
-      <div class="col-lg-4 col-md-6">
+      <!-- Card 2: Health Report Analysis -->
+      <div class="col-lg-4 col-md-6 mb-4">
         <div class="feature-card">
-          <div class="feature-icon">
+          <div class="img-placeholder">
             <i class="icofont-heart-beat-alt"></i>
           </div>
           <h3>Health Report Analysis</h3>
-          <p>Predict diabetes, blood pressure issues, and heart disease risk from your health parameters and medical history.</p>
-          <ul class="feature-list" style="margin-bottom: 20px;">
+          <p>Predict disease risks from your health parameters and medical history.</p>
+          <ul class="feature-list">
             <li><i class="icofont-check-circled"></i> Diabetes Risk Assessment</li>
             <li><i class="icofont-check-circled"></i> Hypertension Prediction</li>
             <li><i class="icofont-check-circled"></i> Heart Disease Risk</li>
           </ul>
           {% if session.user_id %}
-            <a href="#" class="btn btn-primary">Enter Details <i class="icofont-simple-right"></i></a>
+            <a href="{{ url_for('health_report') }}" class="btn btn-primary">Enter Details <i class="icofont-simple-right"></i></a>
           {% else %}
             <a href="{{ url_for('login') }}" class="btn btn-primary">Login to Start <i class="icofont-simple-right"></i></a>
           {% endif %}
         </div>
       </div>
       
-      <div class="col-lg-4 col-md-6">
+      <!-- Card 3: Prediction History & Tracking -->
+      <div class="col-lg-4 col-md-6 mb-4">
         <div class="feature-card">
-          <div class="feature-icon">
-            <i class="icofont-brain-alt"></i>
-          </div>
-          <h3>Multi-Disease Screening</h3>
-          <p>Comprehensive health screening that analyzes multiple parameters simultaneously for early warning signs.</p>
-          <ul class="feature-list" style="margin-bottom: 20px;">
-            <li><i class="icofont-check-circled"></i> Complete Blood Count Analysis</li>
-            <li><i class="icofont-check-circled"></i> Metabolic Panel Review</li>
-            <li><i class="icofont-check-circled"></i> Risk Factor Identification</li>
-          </ul>
-          {% if session.user_id %}
-            <a href="#" class="btn btn-primary">Start Screening <i class="icofont-simple-right"></i></a>
-          {% else %}
-            <a href="{{ url_for('login') }}" class="btn btn-primary">Login to Start <i class="icofont-simple-right"></i></a>
-          {% endif %}
-        </div>
-      </div>
-      
-      <div class="col-lg-4 col-md-6">
-        <div class="feature-card">
-          <div class="feature-icon">
+          <div class="img-placeholder">
             <i class="icofont-history"></i>
           </div>
           <h3>Prediction History & Tracking</h3>
-          <p>Access your complete prediction history, track health trends over time, and monitor improvements.</p>
-          <ul class="feature-list" style="margin-bottom: 20px;">
-            <li><i class="icofont-check-circled"></i> Historical Data Access</li>
-            <li><i class="icofont-check-circled"></i> Trend Analysis Charts</li>
-            <li><i class="icofont-check-circled"></i> Progress Tracking</li>
+          <p>Access your complete prediction history and track health trends.</p>
+          <ul class="feature-list">
+            <li><i class="icofont-check-circled"></i> Complete History Access</li>
+            <li><i class="icofont-check-circled"></i> Risk Level Comparison</li>
+            <li><i class="icofont-check-circled"></i> Filter & Search Reports</li>
           </ul>
           {% if session.user_id %}
-            <a href="#" class="btn btn-primary">View History <i class="icofont-simple-right"></i></a>
+            <a href="{{ url_for('history') }}" class="btn btn-primary">View History <i class="icofont-simple-right"></i></a>
           {% else %}
             <a href="{{ url_for('login') }}" class="btn btn-primary">Login to View <i class="icofont-simple-right"></i></a>
           {% endif %}
         </div>
       </div>
       
-      <div class="col-lg-4 col-md-6">
+      <!-- Card 4: PDF Report Generation -->
+      <div class="col-lg-4 col-md-6 mb-4">
         <div class="feature-card">
-          <div class="feature-icon">
+          <div class="img-placeholder">
             <i class="icofont-file-pdf"></i>
           </div>
           <h3>PDF Report Generation</h3>
-          <p>Download detailed PDF reports with confidence scores, risk levels, and personalized doctor recommendations.</p>
-          <ul class="feature-list" style="margin-bottom: 20px;">
+          <p>Download detailed PDF reports with confidence scores and recommendations.</p>
+          <ul class="feature-list">
             <li><i class="icofont-check-circled"></i> Detailed Analysis Report</li>
-            <li><i class="icofont-check-circled"></i> Confidence Scores</li>
+            <li><i class="icofont-check-circled"></i> Confidence Scores & Risk</li>
             <li><i class="icofont-check-circled"></i> Doctor Recommendations</li>
           </ul>
           {% if session.user_id %}
-            <a href="#" class="btn btn-primary">Generate Report <i class="icofont-simple-right"></i></a>
+            <a href="{{ url_for('history') }}" class="btn btn-primary">Download PDF <i class="icofont-simple-right"></i></a>
           {% else %}
             <a href="{{ url_for('login') }}" class="btn btn-primary">Login to Access <i class="icofont-simple-right"></i></a>
           {% endif %}
         </div>
       </div>
       
-      <div class="col-lg-4 col-md-6">
+      <!-- Card 5: AI Accuracy & Reliability -->
+      <div class="col-lg-4 col-md-6 mb-4">
         <div class="feature-card">
-          <div class="feature-icon">
-            <i class="icofont-consultation"></i>
+          <div class="img-placeholder">
+            <i class="icofont-brain-alt"></i>
           </div>
-          <h3>Health Consultation</h3>
-          <p>Connect with healthcare professionals for follow-up consultations based on your AI prediction results.</p>
-          <ul class="feature-list" style="margin-bottom: 20px;">
-            <li><i class="icofont-check-circled"></i> Expert Review</li>
-            <li><i class="icofont-check-circled"></i> Follow-up Guidance</li>
-            <li><i class="icofont-check-circled"></i> Treatment Planning</li>
+          <h3>AI Accuracy & Reliability</h3>
+          <p>Trained on thousands of medical images and reports for high accuracy.</p>
+          <ul class="feature-list">
+            <li><i class="icofont-check-circled"></i> 95%+ Model Accuracy</li>
+            <li><i class="icofont-check-circled"></i> Trained on Medical Data</li>
+            <li><i class="icofont-check-circled"></i> Confidence Score for Each</li>
           </ul>
-          {% if session.user_id %}
-            <a href="#" class="btn btn-primary">Book Consultation <i class="icofont-simple-right"></i></a>
-          {% else %}
-            <a href="{{ url_for('login') }}" class="btn btn-primary">Login to Book <i class="icofont-simple-right"></i></a>
-          {% endif %}
+          <a href="#" class="btn btn-primary">Learn More <i class="icofont-simple-right"></i></a>
         </div>
       </div>
+      
+      <!-- Card 6: Secure & Private -->
+      <div class="col-lg-4 col-md-6 mb-4">
+        <div class="feature-card">
+          <div class="img-placeholder">
+            <i class="icofont-ui-security"></i>
+          </div>
+          <h3>Secure & Private</h3>
+          <p>Your health data is encrypted and securely stored with Firebase.</p>
+          <ul class="feature-list">
+            <li><i class="icofont-check-circled"></i> Firebase Authentication</li>
+            <li><i class="icofont-check-circled"></i> Encrypted Data Storage</li>
+            <li><i class="icofont-check-circled"></i> Your Data, Your Control</li>
+          </ul>
+          <a href="#" class="btn btn-primary">Learn More <i class="icofont-simple-right"></i></a>
+        </div>
+      </div>
+      
     </div>
   </div>
 </section>
@@ -319,7 +412,7 @@
         </div>
       </div>
       
-    <div class="col-lg-2 col-md-6">
+      <div class="col-lg-2 col-md-6">
         <div class="footer-widget">
           <h4>Predict</h4>
           <ul>
@@ -330,7 +423,6 @@
         </div>
       </div>
       
-  
       <div class="col-lg-4">
         <div class="footer-widget">
           <h4>Get in Touch</h4>
@@ -359,7 +451,6 @@
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Initialize Bootstrap dropdowns
     var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'))
     var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
         return new bootstrap.Dropdown(dropdownToggleEl)
