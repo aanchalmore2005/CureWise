@@ -784,10 +784,6 @@ def check_model_server():
 def serve_heatmap(filename):
     return send_from_directory('static/heatmaps', filename)
 
-@app.route('/about')
-def about():
-    return render_template('about.html')
-
 @app.route('/service')
 def service():
     return render_template('service.html')

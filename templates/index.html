@@ -56,7 +56,6 @@
       <div class="collapse navbar-collapse" id="navbarMain">
         <ul class="navbar-nav ms-auto">
           <li class="nav-item"><a class="nav-link active" href="{{ url_for('home') }}">Home</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
           <!-- <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li> -->
@@ -95,14 +94,7 @@
         <div class="hero-content text-center">
           <span class="hero-subtitle">CUREWISE - AI DISEASE PREDICTION</span>
           <h1 class="hero-title">Your Intelligent <span class="text-accent">Health Assistant</span></h1>
-          <!-- <p class="hero-description mx-auto" style="max-width: 800px; margin-bottom: 40px;">Predict diseases with high accuracy using advanced AI.</p> -->
-          <!-- <div class="hero-buttons mb-5">
-            {% if session.user_id %}
-              <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">Go to Dashboard <i class="icofont-arrow-right"></i></a>
-            {% else %}
-              <a href="{{ url_for('signup') }}" class="btn btn-primary btn-lg">Get Started <i class="icofont-arrow-right"></i></a>
-            {% endif %}
-          </div> -->
+         
           <br>
         </div>
       </div>
@@ -227,7 +219,7 @@
       </div>
       <div class="col-lg-6">
         <div class="about-image">
-          <img src="{{ url_for('static', filename='images/about/img-1.jpg') }}" alt="AI Health" class="img-fluid rounded-4 floating">
+          <img src="{{ url_for('static', filename='images/bg/image1.jpeg') }}" alt="AI Health" class="img-fluid rounded-4 floating">
         </div>
       </div>
     </div>
@@ -368,11 +360,11 @@
         <div class="footer-widget">
           <h3 class="footer-brand">CURE<span class="text-accent">WISE</span></h3>
           <p>AI-powered disease prediction system for early detection and better health outcomes.</p>
-          <div class="social-links">
+          <!-- <div class="social-links">
             <a href="#"><i class="icofont-facebook"></i></a>
             <a href="#"><i class="icofont-twitter"></i></a>
             <a href="#"><i class="icofont-linkedin"></i></a>
-          </div>
+          </div> -->
         </div>
       </div>
       

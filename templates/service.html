@@ -154,7 +154,7 @@
       <div class="collapse navbar-collapse" id="navbarMain">
         <ul class="navbar-nav ms-auto">
           <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
-          <li class="nav-item"><a class="nav-link" href="{{ url_for('about') }}">About</a></li>
+         
           <li class="nav-item"><a class="nav-link active" href="{{ url_for('service') }}">Services</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
           <li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
@@ -230,9 +230,7 @@
       <!-- Card 2: Health Report Analysis -->
       <div class="col-lg-4 col-md-6 mb-4">
         <div class="feature-card">
-          <div class="img-placeholder">
-            <i class="icofont-heart-beat-alt"></i>
-          </div>
+          <img src="{{ url_for('static', filename='images/service/img-3.png') }}" alt="Lung X-Ray" class="card-big-img" onerror="this.src='https://placehold.co/400x200/13c5dd/white?text=X-RAY+ANALYSIS'">
           <h3>Health Report Analysis</h3>
           <p>Predict disease risks from your health parameters and medical history.</p>
           <ul class="feature-list">
@@ -251,9 +249,7 @@
       <!-- Card 3: Prediction History & Tracking -->
       <div class="col-lg-4 col-md-6 mb-4">
         <div class="feature-card">
-          <div class="img-placeholder">
-            <i class="icofont-history"></i>
-          </div>
+           <img src="{{ url_for('static', filename='images/service/img-4.png') }}" alt="Lung X-Ray" class="card-big-img" onerror="this.src='https://placehold.co/400x200/13c5dd/white?text=X-RAY+ANALYSIS'">
           <h3>Prediction History & Tracking</h3>
           <p>Access your complete prediction history and track health trends.</p>
           <ul class="feature-list">
@@ -270,7 +266,7 @@
       </div>
       
       <!-- Card 4: PDF Report Generation -->
-      <div class="col-lg-4 col-md-6 mb-4">
+      <!-- <div class="col-lg-4 col-md-6 mb-4">
         <div class="feature-card">
           <div class="img-placeholder">
             <i class="icofont-file-pdf"></i>
@@ -288,10 +284,10 @@
             <a href="{{ url_for('login') }}" class="btn btn-primary">Login to Access <i class="icofont-simple-right"></i></a>
           {% endif %}
         </div>
-      </div>
+      </div> -->
       
       <!-- Card 5: AI Accuracy & Reliability -->
-      <div class="col-lg-4 col-md-6 mb-4">
+      <!-- <div class="col-lg-4 col-md-6 mb-4">
         <div class="feature-card">
           <div class="img-placeholder">
             <i class="icofont-brain-alt"></i>
@@ -305,10 +301,10 @@
           </ul>
           <a href="#" class="btn btn-primary">Learn More <i class="icofont-simple-right"></i></a>
         </div>
-      </div>
+      </div> -->
       
       <!-- Card 6: Secure & Private -->
-      <div class="col-lg-4 col-md-6 mb-4">
+      <!-- <div class="col-lg-4 col-md-6 mb-4">
         <div class="feature-card">
           <div class="img-placeholder">
             <i class="icofont-ui-security"></i>
@@ -322,7 +318,7 @@
           </ul>
           <a href="#" class="btn btn-primary">Learn More <i class="icofont-simple-right"></i></a>
         </div>
-      </div>
+      </div> -->
       
     </div>
   </div>
@@ -403,11 +399,11 @@
         <div class="footer-widget">
           <h3 class="footer-brand">CURE<span class="text-accent">WISE</span></h3>
           <p>AI-powered disease prediction system for early detection and better health outcomes.</p>
-          <div class="social-links">
+          <!-- <div class="social-links">
             <a href="#"><i class="icofont-facebook"></i></a>
             <a href="#"><i class="icofont-twitter"></i></a>
             <a href="#"><i class="icofont-linkedin"></i></a>
-          </div>
+          </div> -->
         </div>
       </div>
       
