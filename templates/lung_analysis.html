@@ -471,24 +471,105 @@
             font-weight: bold;
         }
         
-        .toggle-heatmap {
+        /* Action Buttons for Report */
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .btn-action {
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-weight: 600;
+            border: none;
             cursor: pointer;
-            color: #13c5dd;
-            text-decoration: underline;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #13c5dd, #0fa3b8);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-success {
+            background: #2a9d8f;
+            color: white;
+        }
+        
+        /* Print Styles - HIDE FOOTER AND ACTION BUTTONS */
+        @media print {
+            .action-buttons, .upload-card, .btn-action, .no-print, .toast-notification, 
+            .modern-header, .modern-footer, .top-bar, nav, header, footer {
+                display: none !important;
+            }
+            .result-card {
+                box-shadow: none;
+                border: none;
+                margin: 0;
+                padding: 20px;
+                display: block !important;
+            }
+            .heatmap-section, .disclaimer {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            body {
+                padding: 0;
+                margin: 0;
+                background: white;
+            }
+            .lung-container {
+                margin: 0;
+                padding: 0;
+            }
+            .result-header {
+                margin-top: 0;
+            }
+        }
+        
+        .toast-notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #10b981;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            gap: 8px;
         }
     </style>
 </head>
 <body>
 
-<!-- Modern Header -->
-<header class="modern-header">
+<div class="toast-notification" id="toast">
+    <i class="icofont-check-circled"></i>
+    <span id="toastMessage"></span>
+</div>
+
+<!-- Modern Header (Hidden in Print) -->
+<header class="modern-header no-print">
     <div class="top-bar" style="background: #13c5dd;">
         <div class="container">
             <div class="row align-items-center">
                 <div class="col-md-6">
                     <div class="contact-info">
-                        <span><i class="icofont-envelope"></i> support@curewise.com</span>
-                        <span class="ms-3"><i class="icofont-ui-clock"></i> 24/7 AI Health Platform</span>
+                        <span> support@curewise.com</span>
+                        <span class="ms-3"> 24/7 AI Health Platform</span>
                     </div>
                 </div>
                 <div class="col-md-6 text-end">
@@ -514,10 +595,9 @@
             <div class="collapse navbar-collapse" id="navbarMain">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
-                   
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('service') }}">Services</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}">Profile</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ url_for('contact') }}">Contact</a></li>
+                   
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}">History</a></li>
                     
                     {% if session.user_id %}
@@ -543,13 +623,13 @@
 
 <!-- Lung Analysis Content -->
 <div class="lung-container">
-    <div class="lung-header">
+    <div class="lung-header no-print">
         <h1><i class="icofont-xray"></i> Lung X-Ray Analysis</h1>
         <p>AI-Powered Detection: Normal, Pneumonia & COVID-19</p>
         <small>Enhanced with Grad-CAM heatmaps for AI explainability</small>
     </div>
     
-    <div class="upload-card">
+    <div class="upload-card no-print">
         <div class="model-badge">
             <i class="icofont-brain-alt"></i> MobileNetV2 + Grad-CAM | Smart Confidence Thresholds
         </div>
@@ -635,6 +715,19 @@
             </div>
         </div>
         
+        <!-- Action Buttons for Report -->
+        <div class="action-buttons no-print" id="actionButtons" style="display: none;">
+            <button class="btn-action btn-secondary" onclick="printReportOnly()">
+                <i class="icofont-print"></i> Print Report
+            </button>
+            <a href="{{ url_for('lung_analysis') }}" class="btn-action btn-primary">
+                <i class="icofont-refresh"></i> New Analysis
+            </a>
+            <a href="{{ url_for('history') }}" class="btn-action btn-success">
+                <i class="icofont-history"></i> View History
+            </a>
+        </div>
+        
         <div class="disclaimer">
             <i class="icofont-info-circle"></i>
             This is an AI-powered screening tool. Always consult with a healthcare professional for medical advice.
@@ -642,19 +735,14 @@
     </div>
 </div>
 
-<!-- Modern Footer -->
-<footer class="modern-footer">
+<!-- Modern Footer (Hidden in Print) -->
+<footer class="modern-footer no-print">
     <div class="container">
         <div class="row">
             <div class="col-lg-4">
                 <div class="footer-widget">
                     <h3 class="footer-brand">CURE<span class="text-accent">WISE</span></h3>
                     <p>AI-powered disease prediction system for early detection and better health outcomes.</p>
-                    <!-- <div class="social-links">
-                        <a href="#"><i class="icofont-facebook"></i></a>
-                        <a href="#"><i class="icofont-twitter"></i></a>
-                        <a href="#"><i class="icofont-linkedin"></i></a>
-                    </div> -->
                 </div>
             </div>
             
@@ -665,18 +753,6 @@
                         <li><a href="{{ url_for('lung_analysis') }}">Lung X-Ray</a></li>
                         <li><a href="{{ url_for('health_report') }}">Health Report</a></li>
                         <li><a href="{{ url_for('history') }}">My History</a></li>
-                    </ul>
-                </div>
-            </div>
-            
-            <div class="col-lg-2 col-md-6">
-                <div class="footer-widget">
-                    <h4>Support</h4>
-                    <ul>
-                        <li><a href="#">Terms & Conditions</a></li>
-                        <li><a href="#">Privacy Policy</a></li>
-                        <li><a href="#">FAQs</a></li>
-                        <li><a href="{{ url_for('contact') }}">Contact Us</a></li>
                     </ul>
                 </div>
             </div>
@@ -708,14 +784,24 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
-// Get the base URL for API calls
-const API_BASE_URL = window.location.origin;
+// Store current analysis result for print
+let currentAnalysisResult = null;
+
+function showToast(message, isError = false) {
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toastMessage');
+    toastMessage.innerText = message;
+    toast.style.backgroundColor = isError ? '#dc2626' : '#10b981';
+    toast.style.display = 'flex';
+    setTimeout(() => {
+        toast.style.display = 'none';
+    }, 3000);
+}
 
 // File input handling
 document.getElementById('fileInput').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (file) {
-        // Validate file type
         const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
         if (!validTypes.includes(file.type)) {
             showError('Invalid file type. Please upload JPG, JPEG, or PNG images only.');
@@ -723,40 +809,34 @@ document.getElementById('fileInput').addEventListener('change', function(e) {
             return;
         }
         
-        // Validate file size (10MB max)
-        const maxSize = 10 * 1024 * 1024; // 10MB in bytes
+        const maxSize = 10 * 1024 * 1024;
         if (file.size > maxSize) {
             showError('File too large. Maximum size is 10MB.');
             document.getElementById('fileInput').value = '';
             return;
         }
         
-        // Show preview
         const reader = new FileReader();
         reader.onload = function(e) {
             document.getElementById('previewImage').src = e.target.result;
             document.getElementById('previewContainer').style.display = 'block';
             document.getElementById('uploadArea').style.display = 'none';
             
-            // Show file info
             const fileSize = (file.size / 1024 / 1024).toFixed(2);
             document.getElementById('fileInfo').innerHTML = `
                 <span><i class="icofont-file-image"></i> ${file.name} (${fileSize} MB)</span>
             `;
             
-            // Enable analyze button
             document.getElementById('analyzeBtn').disabled = false;
-            
-            // Hide any previous results
             document.getElementById('resultCard').style.display = 'none';
             document.getElementById('errorMessage').style.display = 'none';
             document.getElementById('heatmapSection').style.display = 'none';
+            document.getElementById('actionButtons').style.display = 'none';
         };
         reader.readAsDataURL(file);
     }
 });
 
-// Clear image
 function clearImage() {
     document.getElementById('fileInput').value = '';
     document.getElementById('previewContainer').style.display = 'none';
@@ -765,9 +845,10 @@ function clearImage() {
     document.getElementById('resultCard').style.display = 'none';
     document.getElementById('errorMessage').style.display = 'none';
     document.getElementById('heatmapSection').style.display = 'none';
+    document.getElementById('actionButtons').style.display = 'none';
+    currentAnalysisResult = null;
 }
 
-// Analyze image
 function analyzeImage() {
     const fileInput = document.getElementById('fileInput');
     const file = fileInput.files[0];
@@ -777,39 +858,28 @@ function analyzeImage() {
         return;
     }
     
-    // Show loading spinner
     document.getElementById('loadingSpinner').style.display = 'block';
     document.getElementById('analyzeBtn').disabled = true;
     document.getElementById('errorMessage').style.display = 'none';
     document.getElementById('resultCard').style.display = 'none';
     document.getElementById('heatmapSection').style.display = 'none';
+    document.getElementById('actionButtons').style.display = 'none';
     
-    // Create form data
     const formData = new FormData();
     formData.append('xray_image', file);
     
-    // Use absolute URL to avoid routing issues
-    const url = '/lung-analysis';
-    console.log('Sending request to:', url);
-    
-    // Send to server
-    fetch(url, {
+    fetch('/lung-analysis', {
         method: 'POST',
         body: formData
     })
-    .then(response => {
-        console.log('Response status:', response.status);
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return response.json();
-    })
+    .then(response => response.json())
     .then(data => {
-        console.log('Response data:', data);
         document.getElementById('loadingSpinner').style.display = 'none';
         
         if (data.success) {
+            currentAnalysisResult = data.result;
             displayResults(data);
+            document.getElementById('actionButtons').style.display = 'flex';
         } else {
             showError(data.error || 'Analysis failed. Please try again.');
             document.getElementById('analyzeBtn').disabled = false;
@@ -823,11 +893,9 @@ function analyzeImage() {
     });
 }
 
-// Display results with enhanced confidence-based UI and heatmap
 function displayResults(data) {
     const result = data.result;
     
-    // Determine badge class based on prediction
     let badgeClass = 'normal';
     let displayPrediction = result.prediction;
     
@@ -841,17 +909,14 @@ function displayResults(data) {
         badgeClass = 'low-quality';
     }
     
-    // Determine risk level class
     let riskClass = 'risk-low';
     if (result.risk_level === 'High') riskClass = 'risk-high';
     else if (result.risk_level === 'Medium') riskClass = 'risk-medium';
     
-    // Certainty badge
     const certaintyBadge = result.is_certain ? 
         '<span class="certainty-badge certain">✓ Certain Prediction</span>' : 
         '<span class="certainty-badge uncertain">⚠️ Uncertain - Review Recommended</span>';
     
-    // Build probabilities HTML
     let probabilitiesHtml = '';
     if (result.probabilities) {
         probabilitiesHtml = '<div class="probability-grid">';
@@ -870,7 +935,6 @@ function displayResults(data) {
         probabilitiesHtml += '</div>';
     }
     
-    // Build recommendations HTML with urgency styling
     let recommendationsHtml = '';
     if (result.recommendations && result.recommendations.length > 0) {
         recommendationsHtml = '<h5 class="mt-4 mb-3"><i class="icofont-check-circled"></i> Recommendations</h5><ul class="recommendations-list">';
@@ -887,7 +951,6 @@ function displayResults(data) {
         recommendationsHtml += '</ul>';
     }
     
-    // Warning banner for uncertain predictions
     let warningBanner = '';
     if (!result.is_certain) {
         warningBanner = `
@@ -901,7 +964,6 @@ function displayResults(data) {
         `;
     }
     
-    // Complete HTML for prediction results
     const html = `
         <div class="text-center">
             <div class="prediction-badge ${badgeClass}">
@@ -927,54 +989,168 @@ function displayResults(data) {
     document.getElementById('resultCard').style.display = 'block';
     document.getElementById('analyzeBtn').disabled = false;
     
-    // ============================================
-    // DISPLAY GRAD-CAM HEATMAP (if available)
-    // ============================================
     if (result.heatmap) {
         const heatmapSection = document.getElementById('heatmapSection');
         const heatmapImage = document.getElementById('heatmapImage');
         
-        // Construct full URL for heatmap
         let heatmapUrl = result.heatmap;
         if (!heatmapUrl.startsWith('http')) {
             heatmapUrl = window.location.origin + heatmapUrl;
         }
         
         heatmapImage.src = heatmapUrl;
-        heatmapImage.alt = `Grad-CAM Heatmap for ${result.prediction} prediction`;
         heatmapSection.style.display = 'block';
-        
-        // Add loading indicator for heatmap
-        heatmapImage.onload = function() {
-            console.log('🔥 Heatmap loaded successfully');
-        };
-        
-        heatmapImage.onerror = function() {
-            console.error('❌ Failed to load heatmap:', heatmapUrl);
-            heatmapSection.style.display = 'none';
-        };
-        
-        console.log('🔥 Heatmap displayed:', heatmapUrl);
-    } else {
-        // Hide heatmap section if not available
-        const heatmapSection = document.getElementById('heatmapSection');
-        if (heatmapSection) {
-            heatmapSection.style.display = 'none';
-        }
-        console.log('ℹ️ No heatmap available for this prediction');
     }
 }
 
-// Show error message
+// Print only the report (without header/footer)
+function printReportOnly() {
+    const resultCard = document.getElementById('resultCard');
+    const resultContent = resultCard.cloneNode(true);
+    
+    // Remove action buttons from the clone
+    const actionButtonsClone = resultContent.querySelector('#actionButtons');
+    if (actionButtonsClone) actionButtonsClone.remove();
+    
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>CureWise X-Ray Analysis Report</title>
+            <meta charset="UTF-8">
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+            <style>
+                * { margin: 0; padding: 0; box-sizing: border-box; }
+                body {
+                    font-family: 'Segoe UI', Arial, sans-serif;
+                    padding: 40px;
+                    background: white;
+                    color: #333;
+                }
+                .print-header {
+                    text-align: center;
+                    margin-bottom: 30px;
+                    padding-bottom: 20px;
+                    border-bottom: 3px solid #13c5dd;
+                }
+                .print-header h1 {
+                    color: #13c5dd;
+                    font-size: 28px;
+                    margin-bottom: 10px;
+                }
+                .print-header p {
+                    color: #666;
+                    font-size: 14px;
+                }
+                .print-date {
+                    text-align: right;
+                    margin-bottom: 20px;
+                    font-size: 12px;
+                    color: #666;
+                }
+                .prediction-badge {
+                    display: inline-block;
+                    padding: 12px 30px;
+                    border-radius: 50px;
+                    font-size: 24px;
+                    font-weight: 700;
+                    margin: 15px 0;
+                }
+                .prediction-badge.normal { background: #dcfce7; color: #16a34a; border: 2px solid #86efac; }
+                .prediction-badge.pneumonia { background: #fef3c7; color: #d97706; border: 2px solid #fcd34d; }
+                .prediction-badge.covid { background: #fee2e2; color: #dc2626; border: 2px solid #fca5a5; }
+                .confidence-bar {
+                    width: 100%;
+                    height: 12px;
+                    background: #e2e8f0;
+                    border-radius: 6px;
+                    margin: 15px 0;
+                    overflow: hidden;
+                }
+                .confidence-fill {
+                    height: 100%;
+                    background: linear-gradient(135deg, #13c5dd, #0fa3b8);
+                    border-radius: 6px;
+                }
+                .probability-grid {
+                    display: grid;
+                    grid-template-columns: repeat(3, 1fr);
+                    gap: 15px;
+                    margin: 25px 0;
+                }
+                .probability-item {
+                    background: #f8fafc;
+                    padding: 15px;
+                    border-radius: 12px;
+                    text-align: center;
+                    border: 1px solid #e2e8f0;
+                }
+                .recommendations-list {
+                    list-style: none;
+                    padding: 0;
+                    margin-top: 20px;
+                }
+                .recommendations-list li {
+                    padding: 12px 16px;
+                    margin-bottom: 10px;
+                    background: #f8fafc;
+                    border-left: 4px solid #13c5dd;
+                    border-radius: 8px;
+                }
+                .heatmap-section {
+                    margin: 25px 0;
+                    padding: 20px;
+                    background: #f8fafc;
+                    border-radius: 16px;
+                    text-align: center;
+                }
+                .heatmap-image {
+                    max-width: 100%;
+                    border-radius: 12px;
+                    border: 2px solid #13c5dd;
+                }
+                .disclaimer {
+                    background: #fff3cd;
+                    padding: 15px;
+                    border-radius: 8px;
+                    font-size: 11px;
+                    text-align: center;
+                    margin-top: 20px;
+                }
+                @media print {
+                    body { padding: 20px; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="print-header">
+                <h1>CUREWISE HEALTHCARE</h1>
+                <p>AI-Powered Lung X-Ray Analysis Report</p>
+            </div>
+            <div class="print-date">
+                Generated on: ${new Date().toLocaleString()}
+            </div>
+            ${resultContent.innerHTML}
+            <div class="disclaimer">
+                <strong>Medical Disclaimer:</strong> This report is generated by an AI-powered diagnostic tool and is intended for informational purposes only. 
+                It does not constitute a medical diagnosis. Please consult with a qualified healthcare provider for proper medical advice.
+            </div>
+        </body>
+        </html>
+    `);
+    
+    printWindow.document.close();
+    printWindow.print();
+}
+
 function showError(message) {
-    document.getElementById('errorMessage').innerHTML = `
-        <i class="icofont-warning"></i> ${message}
-    `;
+    document.getElementById('errorMessage').innerHTML = `<i class="icofont-warning"></i> ${message}`;
     document.getElementById('errorMessage').style.display = 'block';
     document.getElementById('loadingSpinner').style.display = 'none';
 }
 
-// Drag and drop functionality
+// Drag and drop
 const uploadArea = document.getElementById('uploadArea');
 ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
     uploadArea.addEventListener(eventName, preventDefaults, false);
@@ -987,57 +1163,43 @@ function preventDefaults(e) {
 }
 
 ['dragenter', 'dragover'].forEach(eventName => {
-    uploadArea.addEventListener(eventName, highlight, false);
+    uploadArea.addEventListener(eventName, () => {
+        uploadArea.style.background = 'rgba(19, 197, 221, 0.1)';
+        uploadArea.style.borderColor = '#0fa3b8';
+    }, false);
 });
 
 ['dragleave', 'drop'].forEach(eventName => {
-    uploadArea.addEventListener(eventName, unhighlight, false);
+    uploadArea.addEventListener(eventName, () => {
+        uploadArea.style.background = '#f8fafc';
+        uploadArea.style.borderColor = '#13c5dd';
+    }, false);
 });
-
-function highlight() {
-    uploadArea.style.background = 'rgba(19, 197, 221, 0.1)';
-    uploadArea.style.borderColor = '#0fa3b8';
-}
-
-function unhighlight() {
-    uploadArea.style.background = '#f8fafc';
-    uploadArea.style.borderColor = '#13c5dd';
-}
 
 uploadArea.addEventListener('drop', handleDrop, false);
 
 function handleDrop(e) {
     const dt = e.dataTransfer;
     const files = dt.files;
-    
     if (files.length > 0) {
         document.getElementById('fileInput').files = files;
-        // Trigger change event
         const event = new Event('change', { bubbles: true });
         document.getElementById('fileInput').dispatchEvent(event);
     }
 }
 
-// Check model status when page loads
 document.addEventListener('DOMContentLoaded', function() {
-    checkModelStatus();
-});
-
-function checkModelStatus() {
     fetch('/lung-status')
         .then(response => response.json())
         .then(data => {
             if (data.loading) {
                 showError('Model is loading. Please wait...');
-                setTimeout(checkModelStatus, 2000);
-            } else if (!data.loaded) {
-                console.log('Model not loaded yet');
             } else if (data.heatmap_enabled) {
                 console.log('✅ Model loaded with Grad-CAM heatmap support');
             }
         })
         .catch(error => console.error('Error checking model status:', error));
-}
+});
 </script>
 </body>
 </html>
